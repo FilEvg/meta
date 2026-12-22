@@ -229,6 +229,17 @@ h3{margin:16px 0 8px;font-size:14px;color:var(--ac)}
   padding:12px 14px;white-space:pre-wrap;word-break:break-word;
   max-height:640px;overflow:auto;
 }
+.fold{width:30px;height:24px;padding:0;flex:none}
+.fold::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.fold[aria-expanded="false"]::before{transform:translateX(-2px) rotate(-45deg)}
+.bh-act{display:flex;gap:8px;align-items:center;margin-left:auto}
+.panel>h2.has-fold{position:relative;padding-right:40px}
+.panel>h2>.fold{position:absolute;right:0;top:0}
+@media(max-width:600px){.bh>.bs{order:1;flex-basis:100%}}
+.blk.folded:not(.peek)>.bb,.blk.folded:not(.peek)>iframe{display:none}
+.blk.folded:not(.peek)>.bh{border-bottom:0}
+.panel.folded:not(.peek)>:not(h2){display:none!important}
+.panel.folded:not(.peek)>h2{margin-bottom:0}
 .mac{color:var(--ac2);background:#251e3d;border-radius:4px;padding:0 3px;font-weight:500}
 .dec{color:#66d9ef;background:#162a33;border-radius:4px;padding:0 3px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
 mark.hl{background:#f5b85a;color:#0b0d11;border-radius:3px;padding:0 2px}
@@ -346,6 +357,20 @@ pre.json,pre.raw{
 .rng{width:130px;accent-color:var(--ac)}
 .reenc{margin-top:12px;padding-top:10px;border-top:1px dashed var(--bd2);display:flex;flex-direction:column;gap:8px}
 .btn:disabled{opacity:.5;cursor:default;transform:none}
+.cl-quick{margin:8px 0;font-size:13px}
+.cl-list{border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--panel2)}
+.cl-row{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;cursor:pointer;border-top:1px solid var(--bd)}
+.cl-row:first-child{border-top:0}
+.cl-row:hover{background:var(--panel3)}
+.cl-row.sub{padding-left:38px;border-top-style:dashed}
+.cl-row input{flex:none;width:16px;height:16px;margin:3px 0 0;accent-color:var(--ac);cursor:pointer}
+.cl-row.dis{cursor:default;opacity:.6}
+.cl-row.dis input{cursor:default}
+.cl-main{flex:1;min-width:0}
+.cl-t{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-weight:600;word-break:break-word}
+.cl-row.sub .cl-t{font-weight:500}
+.cl-d{color:var(--mut);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-s{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px;color:var(--mut)}
 table.batch td{vertical-align:middle}
 .bthumb{width:64px;height:64px;object-fit:contain;display:block;border-radius:6px;cursor:pointer;background:repeating-conic-gradient(#1b1f29 0% 25%,#13161e 0% 50%) 50%/10px 10px}
 .nopv{display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:11px;border:1px dashed var(--bd2);text-align:center}
@@ -745,6 +770,25 @@ function copyBtn(get, label){
   b.addEventListener('click', function(){ copyText(typeof get === 'function' ? get() : get, b); });
   return b;
 }
+/* ---------- сворачивание полей и разделов ---------- */
+function setFold(box, on){
+  box.classList.toggle('folded', on);
+  box.classList.remove('peek');
+  var b = box.querySelector(':scope > .bh .fold, :scope > h2 > .fold, :scope > .ed-lb > .fold');
+  if(b){
+    b.setAttribute('aria-expanded', String(!on));
+    b.title = on ? 'Развернуть' : 'Свернуть';
+  }
+}
+function foldBtn(box){
+  var b = el('button', {class: 'btn sm fold', type: 'button', title: 'Свернуть', 'aria-expanded': 'true', 'aria-label': 'Свернуть или развернуть'});
+  b.addEventListener('click', function(){ setFold(box, !box.classList.contains('folded')); });
+  return b;
+}
+function headFold(h2, box){ h2.classList.add('has-fold'); h2.appendChild(foldBtn(box)); }
+function foldablePanel(panel){ headFold(panel.querySelector('h2'), panel); }
+/* «Копировать» и шеврон не разрываются при переносе строки */
+function blkActs(box, copy){ return el('span', {class: 'bh-act'}, copy, foldBtn(box)); }
 function downloadFile(name, text, mime){
   mime = mime || 'application/json';
   var url = URL.createObjectURL(new Blob([text], {type: mime + ';charset=utf-8'}));
@@ -1612,7 +1656,7 @@ async function parseBMFF(u8, info){
     var hdlr = kid('hdlr');
     if(hdlr && hdlr.end - hdlr.start - hdlr.hdr > 24){
       var name = latin1(u8.subarray(hdlr.start + hdlr.hdr + 24, hdlr.end)).replace(/\0+$/, '');
-      if(name){ info.props.push(['Обработчик (hdlr)', name]); bm.blank.push({from: hdlr.start + hdlr.hdr + 24, to: hdlr.end}); }
+      if(name){ info.props.push(['Обработчик (hdlr)', name]); bm.blank.push({from: hdlr.start + hdlr.hdr + 24, to: hdlr.end, cat: 'other'}); }
     }
     var ib = kid('idat');
     if(ib) idat = ib.start + ib.hdr;
@@ -1709,7 +1753,7 @@ async function parseBMFF(u8, info){
         var tl = d[0] === 1 ? 16 : 8;
         if(beN(d, 4, tl / 2) || beN(d, 4 + tl / 2, tl / 2)){
           ch.note = 'даты создания / изменения'; ch.meta = 'time';
-          bm.blank.push({from: b.start + b.hdr + 4, to: b.start + b.hdr + 4 + tl});
+          bm.blank.push({from: b.start + b.hdr + 4, to: b.start + b.hdr + 4 + tl, cat: 'time'});
         }
       }
       if(depth === 0 || ch.meta) info.chunks.push(ch);
@@ -2007,6 +2051,7 @@ async function parsePNG(u8, info){
         ch.note = '«' + key + '»';
         ch.meta = 'text';
         info.texts.push({src: 'PNG tEXt', key: key, value: r.s, enc: r.enc, size: i0 < 0 ? 0 : d.length - i0 - 1});
+        ch.ref = info.texts[info.texts.length - 1];
         ch.meta = parseRawProfile(key, r.s, info) || 'text';
       } else if(type === 'zTXt'){
         var iz = d.indexOf(0);
@@ -2017,6 +2062,7 @@ async function parsePNG(u8, info){
         if(rawZ){
           var rz = utf8or1(rawZ);
           info.texts.push({src: 'PNG zTXt', key: kz, value: rz.s, enc: rz.enc, size: rawZ.length});
+          ch.ref = info.texts[info.texts.length - 1];
           ch.meta = parseRawProfile(kz, rz.s, info) || 'text';
         } else info.notes.push('zTXt «' + kz + '»: не удалось распаковать zlib-поток');
       } else if(type === 'iTXt'){
@@ -2039,7 +2085,10 @@ async function parsePNG(u8, info){
         ch.note = '«' + ki + '»' + (flag ? ' (сжат)' : '') + (lang ? ' [' + lang + ']' : '');
         ch.meta = ki === 'XML:com.adobe.xmp' ? 'xmp' : 'text';
         if(ki === 'XML:com.adobe.xmp') info.xmp.push({src: 'PNG iTXt', text: ri.s});
-        else info.texts.push({src: 'PNG iTXt', key: ki, value: ri.s, enc: ri.enc, lang: lang, translated: tr, size: body.length});
+        else {
+          info.texts.push({src: 'PNG iTXt', key: ki, value: ri.s, enc: ri.enc, lang: lang, translated: tr, size: body.length});
+          ch.ref = info.texts[info.texts.length - 1];
+        }
       } else if(type === 'eXIf'){
         ch.meta = 'exif';
         parseExif(d, info, 'PNG eXIf');
@@ -2173,6 +2222,7 @@ async function parseJPEG(u8, info){
         var rc = utf8or1(d);
         ch.note = 'Комментарий'; ch.meta = 'comment';
         info.texts.push({src: 'JPEG COM', key: 'Comment', value: rc.s, enc: rc.enc});
+        ch.ref = info.texts[info.texts.length - 1];
       } else if(m >= 0xE0 && m <= 0xEF){
         ch.note = latin1(d.subarray(0, 16)).replace(/[^\x20-\x7e]/g, '·'); ch.meta = 'other';
         if(m !== 0xE0) tryTextChunk(d, 'JPEG ' + ch.type, ch.type, info);
@@ -2261,7 +2311,7 @@ async function parseWebP(u8, info){
       else if(fc === 'ALPH') ch.note = 'альфа-канал';
       else {
         ch.meta = 'other';
-        if(tryTextChunk(d, 'WebP ' + fc, fc.trim(), info)){ ch.note = 'текстовые данные'; ch.meta = 'text'; }
+        if(tryTextChunk(d, 'WebP ' + fc, fc.trim(), info)){ ch.note = 'текстовые данные'; ch.meta = 'text'; ch.ref = info.texts[info.texts.length - 1]; }
       }
     }catch(e){ ch.note += ' ⚠ ' + e.message; }
     info.chunks.push(ch);
@@ -2304,6 +2354,7 @@ function parseGIF(u8, info){
         var rc = utf8or1(concatBytes(parts));
         ch.note = 'Комментарий'; ch.meta = 'comment';
         info.texts.push({src: 'GIF Comment', key: 'Comment', value: rc.s, enc: rc.enc});
+        ch.ref = info.texts[info.texts.length - 1];
       } else if(lab === 0xFF){
         var id = latin1(parts[0] || new Uint8Array(0));
         ch.note = 'Application: ' + id;
@@ -2633,6 +2684,7 @@ async function analyze(file){
       var tx = info.texts[i];
       var j = tx.decoded && tx.decoded.json;
       if(j && (isCardLike(j) || isBookLike(j))){
+        tx.isCard = true;
         cands.push({
           src: tx.src, key: tx.key, json: j, steps: tx.decoded.steps,
           raw: tx.value, type: isBookLike(j) ? 'book' : 'card'
@@ -3566,28 +3618,188 @@ async function scrubPngIdat(u8, chunks, mode){
   return await deflateZlib(pngFilterRows(pix, rowBytes, ch, hd.h));
 }
 
+/* ---------- выборочная очистка: что оставить ---------- */
+/* opts.keepCats и opts.keepAt задаются только при выборочной очистке.
+   При полной их нет — тогда удаляется всё, что не нужно для показа картинки. */
+function chunkCats(info){
+  var m = {};
+  info.chunks.forEach(function(c){ if(c.meta && c.offset != null) m[c.offset] = c.meta === 'comment' ? 'text' : c.meta; });
+  return m;
+}
+function keptCat(opts, cat){ return !!(opts.keepCats && opts.keepCats[cat]); }
+/* блок остаётся, если не отмечен для удаления; всё, чего нет в списке, тоже остаётся */
+function keptBlock(opts, cats, off){
+  if(!opts.keepCats) return false;
+  if(opts.keepAt && opts.keepAt[off]) return true;
+  return cats[off] ? !!opts.keepCats[cats[off]] : true;
+}
+function edits(opts){ return !!(opts.stripGps || opts.stripThumb); }
+function bytesFromLatin1(s){
+  var u = new Uint8Array(s.length);
+  for(var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255;
+  return u;
+}
+
+/* Убрать из блока EXIF каталог GPS и/или миниатюру, ничего не сдвигая: смещения внутри блока остаются верными.
+   base — позиция TIFF-заголовка. Меняет buf на месте, возвращает true, если что-то убрано. */
+function editExif(buf, base, opts){
+  var t = buf.subarray(base);
+  if(t.length < 8 || !((t[0] === 0x49 && t[1] === 0x49) || (t[0] === 0x4D && t[1] === 0x4D))) return false;
+  var le = t[0] === 0x49, dv = new DataView(t.buffer, t.byteOffset, t.byteLength), changed = false;
+  var u16 = function(p){ return dv.getUint16(p, le); }, u32 = function(p){ return dv.getUint32(p, le); };
+  var ifd0 = u32(4);
+  if(ifd0 + 2 > t.length || ifd0 + 2 + u16(ifd0) * 12 + 4 > t.length) return false;
+  var n = u16(ifd0);
+  function nums(e){
+    var type = u16(e + 2), cnt = u32(e + 4), sz = TYPE_SZ[type] || 1, at = sz * cnt <= 4 ? e + 8 : u32(e + 8), a = [];
+    for(var k = 0; k < cnt && k < 4096 && at + sz * (k + 1) <= t.length; k++) a.push(type === 3 ? u16(at + k * sz) : u32(at + k * sz));
+    return a;
+  }
+  /* обнулить каталог вместе со значениями и данными, на которые он ссылается */
+  function wipe(off){
+    if(!off || off + 2 > t.length) return;
+    var m = u16(off), from = [], len = [];
+    if(off + 2 + m * 12 > t.length) return;
+    for(var i = 0; i < m; i++){
+      var e = off + 2 + i * 12, tag = u16(e);
+      if(tag === 0x0201 || tag === 0x0111) from = nums(e);
+      if(tag === 0x0202 || tag === 0x0117) len = nums(e);
+      var size = (TYPE_SZ[u16(e + 2)] || 1) * u32(e + 4), vo = u32(e + 8);
+      if(size > 4 && vo + size <= t.length) t.fill(0, vo, vo + size);
+    }
+    from.forEach(function(o, k){ if(len[k] && o + len[k] <= t.length) t.fill(0, o, o + len[k]); });
+    t.fill(0, off, Math.min(t.length, off + 2 + m * 12 + 4));
+  }
+  if(opts.stripGps){
+    for(var i = 0; i < n; i++){
+      var e = ifd0 + 2 + i * 12;
+      if(u16(e) !== 0x8825) continue;
+      wipe(u32(e + 8));
+      var end = ifd0 + 2 + n * 12 + 4;
+      t.copyWithin(e, e + 12, end);
+      t.fill(0, end - 12, end);
+      dv.setUint16(ifd0, --n, le);
+      changed = true;
+      break;
+    }
+  }
+  if(opts.stripThumb){
+    var np = ifd0 + 2 + n * 12, next = u32(np);
+    if(next){ wipe(next); dv.setUint32(np, 0, le); changed = true; }
+  }
+  return changed;
+}
+/* Координаты в XMP: свойства *:GPS… заменяются пробелами той же длины — XML и смещения не ломаются */
+function blankXmpGps(bytes){
+  var hit = false, pad = function(m){ hit = true; return m.replace(/[^\r\n]/g, ' '); };
+  var s = latin1(bytes)
+    .replace(/<((?!xmlns:)[A-Za-z_][\w.-]*:[\w.-]*GPS[\w.-]*)(?:\s(?:[^<>\/]|\/(?!>))*)?(?:\/>|>[\s\S]*?<\/\1\s*>)/gi, pad)
+    .replace(/\s(?!xmlns:)[A-Za-z_][\w.-]*:[\w.-]*GPS[\w.-]*\s*=\s*(?:"[^"]*"|'[^']*')/gi, pad);
+  return hit ? bytesFromLatin1(s) : null;
+}
+function xmpHasGps(info){ return info.xmp.some(function(x){ return /:Gps(Latitude|Longt?itude)/i.test(x.text); }); }
+/* PNG «Raw profile type …»: шестнадцатеричный дамп — правим байты и записываем их в те же позиции */
+function editRawProfile(text, cat, opts){
+  var m = /^(\s*\S+\s+\d+\s+)([0-9a-fA-F\s]+)$/.exec(latin1(text));
+  if(!m) return null;
+  var hex = m[2].replace(/\s+/g, ''), bytes = new Uint8Array(hex.length >> 1);
+  for(var i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+  if(cat === 'exif'){
+    if(!editExif(bytes, latin1(bytes.subarray(0, 4)) === 'Exif' ? 6 : 0, opts)) return null;
+  } else if(cat === 'xmp' && opts.stripGps){
+    bytes = blankXmpGps(bytes);
+    if(!bytes) return null;
+  } else return null;
+  var k = 0;
+  return bytesFromLatin1(m[1] + m[2].replace(/[0-9a-fA-F]/g, function(){
+    var v = bytes[k >> 1], c = (k & 1 ? v & 15 : v >> 4).toString(16);
+    k++;
+    return c;
+  }));
+}
+/* PNG: убрать координаты / миниатюру из блока, который остаётся (eXIf, XMP, «Raw profile»); null — менять нечего */
+async function editPngChunk(c, cat, opts){
+  var d = c.data;
+  if(c.type === 'eXIf'){
+    var x = d.slice();
+    return editExif(x, latin1(x.subarray(0, 4)) === 'Exif' ? 6 : 0, opts) ? makeChunk('eXIf', x) : null;
+  }
+  var z = d.indexOf(0), start = z + 1, packed = false;
+  if(z < 0 || !/^[tzi]TXt$/.test(c.type)) return null;
+  var key = latin1(d.subarray(0, z));
+  if(c.type === 'zTXt'){ start = z + 2; packed = true; }
+  else if(c.type === 'iTXt'){
+    packed = !!d[z + 1];
+    var lang = d.indexOf(0, z + 3), tr = lang < 0 ? -1 : d.indexOf(0, lang + 1);
+    if(tr < 0) return null;
+    start = tr + 1;
+  }
+  var body = d.subarray(start);
+  if(packed){ body = await tryInflate(body); if(!body) return null; }
+  var edited = null;
+  if(c.type === 'iTXt' && key === 'XML:com.adobe.xmp'){ if(opts.stripGps) edited = blankXmpGps(body); }
+  else if(/^Raw profile type /i.test(key)) edited = editRawProfile(body, cat, opts);
+  if(!edited) return null;
+  if(packed) edited = await deflateZlib(edited);
+  return makeChunk(c.type, concatBytes([d.subarray(0, start), edited]));
+}
+
 async function cleanPNG(info, opts){
-  var u8 = info.bytes, chunks = pngChunkList(u8), parts = [u8.subarray(0, 8)], idat = null;
+  var u8 = info.bytes, chunks = pngChunkList(u8), parts = [u8.subarray(0, 8)], idat = null, cats = chunkCats(info);
   if(info.stealth && opts.scrubStealth) idat = await scrubPngIdat(u8, chunks, info.stealth.mode);
+  /* в сохранённом родном eXIf поворот уже есть — второй такой блок добавлять нельзя */
+  var keepsExif = chunks.some(function(c){ return c.type === 'eXIf' && keptBlock(opts, cats, c.start); });
   var wroteIdat = false, hasEnd = false;
-  chunks.forEach(function(c){
-    var critical = c.type.charCodeAt(0) < 97;
-    if(!(critical || PNG_RENDER[c.type] || (opts.keepColor && PNG_COLOR[c.type]))) return;
+  for(var i = 0; i < chunks.length; i++){
+    var c = chunks[i], critical = c.type.charCodeAt(0) < 97, kept = keptBlock(opts, cats, c.start);
+    if(!(critical || PNG_RENDER[c.type] || (opts.keepColor && PNG_COLOR[c.type]) || kept)) continue;
     if(c.type === 'IDAT' && idat){
       if(!wroteIdat){ parts.push(makeChunk('IDAT', idat)); wroteIdat = true; }
-      return;
+      continue;
     }
-    parts.push(u8.subarray(c.start, c.end));
-    if(c.type === 'IHDR' && keepOrient(info, opts)) parts.push(makeChunk('eXIf', orientationTiff(info.orientation)));
+    var edited = kept && edits(opts) ? await editPngChunk(c, cats[c.start], opts) : null;
+    parts.push(edited || u8.subarray(c.start, c.end));
+    if(c.type === 'IHDR' && !keepsExif && keepOrient(info, opts)) parts.push(makeChunk('eXIf', orientationTiff(info.orientation)));
     if(c.type === 'IEND') hasEnd = true;
-  });
+  }
   if(!hasEnd) parts.push(makeChunk('IEND', new Uint8Array(0)));
+  else if(keptCat(opts, 'trailing') && info.trailing) parts.push(u8.subarray(info.trailing.offset));
   return concatBytes(parts);
 }
 
+function editJpegApp1(seg, opts){
+  var head = latin1(seg.subarray(4, 40)), out = seg.slice(), changed = false;
+  if(head.indexOf('Exif\0\0') === 0) changed = editExif(out, 10, opts);
+  else if(opts.stripGps){
+    var from = head.indexOf('http://ns.adobe.com/xap/1.0/\0') === 0 ? 4 + 29 : (head.indexOf('http://ns.adobe.com/xmp/extension/\0') === 0 ? 4 + 75 : 0);
+    var x = from ? blankXmpGps(out.subarray(from)) : null;
+    if(x){ out.set(x, from); changed = true; }
+  }
+  return changed ? out : seg;
+}
+/* MPF: после удаления сегментов сдвигаются смещения дополнительных кадров (на delta) и меняется размер основного */
+function patchMPF(out, base, delta, sizeDelta){
+  var t = out.subarray(base);
+  if(t.length < 8) return;
+  var le = t[0] === 0x49, dv = new DataView(t.buffer, t.byteOffset, t.byteLength);
+  var ifd = dv.getUint32(4, le), count = 0, ent = 0;
+  if(ifd + 2 > t.length) return;
+  for(var i = 0, n = dv.getUint16(ifd, le); i < n && ifd + 14 + i * 12 <= t.length; i++){
+    var e = ifd + 2 + i * 12, tag = dv.getUint16(e, le);
+    if(tag === 0xB001) count = dv.getUint32(e + 8, le);
+    if(tag === 0xB002) ent = dv.getUint32(e + 8, le);
+  }
+  for(var k = 0; ent && k < count && ent + k * 16 + 16 <= t.length; k++){
+    var q = ent + k * 16, off = dv.getUint32(q + 8, le);
+    if(off) dv.setUint32(q + 8, off + delta, le);
+    else dv.setUint32(q + 4, dv.getUint32(q + 4, le) + sizeDelta, le);
+  }
+}
 async function cleanJPEG(info, opts){
-  var u8 = info.bytes, parts = [u8.subarray(0, 2)], p = 2, oSeg = null;
-  if(keepOrient(info, opts)){
+  var u8 = info.bytes, parts = [u8.subarray(0, 2)], p = 2, oSeg = null, cats = chunkCats(info);
+  var keepTail = keptCat(opts, 'trailing') && !!info.trailing, mpf = null, eoi = -1;
+  var keepsExif = info.chunks.some(function(c){ return c.meta === 'exif' && keptBlock(opts, cats, c.offset); });
+  if(keepOrient(info, opts) && !keepsExif){
     var tiff = orientationTiff(info.orientation);
     oSeg = new Uint8Array(10 + tiff.length);
     oSeg.set([0xFF, 0xE1, 0, 8 + tiff.length, 0x45, 0x78, 0x69, 0x66, 0, 0]);
@@ -3602,12 +3814,22 @@ async function cleanJPEG(info, opts){
     var m = u8[p + 1];
     if(m === 0xFF){ p++; continue; }
     if(m === 0x00){ p += 2; continue; }
-    if(m === 0xD9){ emit(u8.subarray(p, p + 2)); break; }
+    if(m === 0xD9){
+      emit(u8.subarray(p, p + 2));
+      if(keepTail){ eoi = p; parts.push(u8.subarray(p + 2)); }
+      break;
+    }
     if(m === 0x01 || (m >= 0xD0 && m <= 0xD8)){ emit(u8.subarray(p, p + 2)); p += 2; continue; }
     var end = p + 2 + be16(u8, p + 2);
     if(end > u8.length){ emit(u8.subarray(p)); break; }
-    var d = u8.subarray(p + 4, end);
-    if(m === 0xE0){
+    var d = u8.subarray(p + 4, end), kept = keptBlock(opts, cats, p);
+    if(m === 0xE2 && startsWith(d, 'MPF\0')){
+      /* MPF указывает на кадры после конца файла — оставляем только вместе с ними */
+      if(keepTail){ emit(u8.subarray(p, end)); mpf = {part: parts.length - 1, pos: p}; }
+    } else if(kept && (cats[p] || (m >= 0xE1 && m <= 0xEF) || m === 0xFE)){
+      var seg = u8.subarray(p, end);
+      emit(m === 0xE1 && edits(opts) ? editJpegApp1(seg, opts) : seg, m === 0xE0);
+    } else if(m === 0xE0){
       if(startsWith(d, 'JFIF\0') && d.length >= 14){
         var j = new Uint8Array(18);
         j.set([0xFF, 0xE0, 0, 16]);
@@ -3630,7 +3852,13 @@ async function cleanJPEG(info, opts){
       p = q;
     }
   }
-  return concatBytes(parts);
+  var res = concatBytes(parts);
+  if(mpf && eoi >= 0){
+    var at = parts.slice(0, mpf.part).reduce(function(n, x){ return n + x.length; }, 0);
+    var newEnd = res.length - (u8.length - eoi - 2);
+    patchMPF(res, at + 8, (newEnd - (at + 8)) - (eoi + 2 - (mpf.pos + 8)), newEnd - (eoi + 2));
+  }
+  return res;
 }
 
 function riffChunk(type, data){
@@ -3641,32 +3869,41 @@ function riffChunk(type, data){
   return o;
 }
 async function cleanWebP(info, opts){
-  var u8 = info.bytes, end = Math.min(u8.length, 8 + le32(u8, 4)), p = 12, parts = [], vp8x = null, keptICC = false;
+  var u8 = info.bytes, end = Math.min(u8.length, 8 + le32(u8, 4)), p = 12, parts = [], vp8x = null, cats = chunkCats(info);
+  var keptICC = false, keptExif = false, keptXmp = false;
   while(p + 8 <= end){
     var fc = latin1(u8.subarray(p, p + 4)), sz = le32(u8, p + 4), ce = Math.min(end, p + 8 + sz + (sz & 1));
-    if(/^(VP8X|VP8 |VP8L|ALPH|ANIM|ANMF)$/.test(fc) || (fc === 'ICCP' && opts.keepColor)){
+    var kept = keptBlock(opts, cats, p);
+    if(/^(VP8X|VP8 |VP8L|ALPH|ANIM|ANMF)$/.test(fc) || (fc === 'ICCP' && opts.keepColor) || (kept && fc !== 'ICCP')){
       var chunk = u8.slice(p, ce);
       if(chunk.length & 1){ var padded = new Uint8Array(chunk.length + 1); padded.set(chunk); chunk = padded; }
       if(fc === 'VP8X') vp8x = chunk;
       if(fc === 'ICCP') keptICC = true;
+      if(fc === 'EXIF') keptExif = true;
+      if(fc === 'XMP ') keptXmp = true;
+      if(kept && edits(opts)){
+        if(fc === 'EXIF') editExif(chunk.subarray(0, 8 + sz), latin1(chunk.subarray(8, 12)) === 'Exif' ? 14 : 8, opts);
+        else if(fc === 'XMP ' && opts.stripGps){ var x = blankXmpGps(chunk.subarray(8, 8 + sz)); if(x) chunk.set(x, 8); }
+      }
       parts.push(chunk);
     }
     p = ce;
   }
   if(vp8x){
-    var orient = keepOrient(info, opts);
-    vp8x[8] = (vp8x[8] & ~(0x20 | 0x08 | 0x04)) | (keptICC ? 0x20 : 0) | (orient ? 0x08 : 0);
+    var orient = !keptExif && keepOrient(info, opts);
+    vp8x[8] = (vp8x[8] & ~(0x20 | 0x08 | 0x04)) | (keptICC ? 0x20 : 0) | (orient || keptExif ? 0x08 : 0) | (keptXmp ? 0x04 : 0);
     if(orient) parts.push(riffChunk('EXIF', orientationTiff(info.orientation)));
   }
   var total = 4 + parts.reduce(function(n, x){ return n + x.length; }, 0);
   var head = new Uint8Array(12);
   head.set(u8.subarray(0, 12));
   new DataView(head.buffer).setUint32(4, total, true);
+  if(keptCat(opts, 'trailing') && info.trailing) parts.push(u8.subarray(info.trailing.offset));
   return concatBytes([head].concat(parts));
 }
 
 async function cleanGIF(info, opts){
-  var u8 = info.bytes, fl = u8[10], p = 13;
+  var u8 = info.bytes, fl = u8[10], p = 13, cats = chunkCats(info);
   if(fl & 0x80) p += 3 * (1 << ((fl & 7) + 1));
   var parts = [u8.subarray(0, p)];
   function skipSub(q){ while(q < u8.length && u8[q] !== 0) q += u8[q] + 1; return q + 1; }
@@ -3679,7 +3916,7 @@ async function cleanGIF(info, opts){
         var id = latin1(u8.subarray(p + 3, p + 3 + u8[p + 2]));
         keep = /^(NETSCAPE|ANIMEXTS)/.test(id) || (opts.keepColor && /^ICCRGBG1/.test(id));
       }
-      if(keep) parts.push(u8.subarray(p, e));
+      if(keep || keptBlock(opts, cats, p)) parts.push(u8.subarray(p, e));
       p = e;
     } else if(b === 0x2C){
       var f = u8[p + 9], q = p + 10;
@@ -3690,15 +3927,18 @@ async function cleanGIF(info, opts){
     } else break;
   }
   parts.push(new Uint8Array([0x3B]));
+  if(keptCat(opts, 'trailing') && info.trailing) parts.push(u8.subarray(info.trailing.offset));
   return concatBytes(parts);
 }
 
-async function cleanBMP(info){
+async function cleanBMP(info, opts){
   var u8 = info.bytes, size = le32(u8, 2), dataOff = le32(u8, 10);
+  if(keptCat(opts, 'trailing')) return u8.slice();
   return (size > dataOff && size < u8.length) ? u8.slice(0, size) : u8.slice();
 }
 
-/* TIFF переписывается заново: остаются только теги, нужные для показа картинки, и сами пиксели */
+/* TIFF переписывается заново: остаются только теги, нужные для показа картинки, и сами пиксели
+   (при выборочной очистке — ещё и то, что решено оставить) */
 async function cleanTIFF(info, opts){
   var u8 = info.bytes, le = u8[0] === 0x49;
   var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -3708,9 +3948,7 @@ async function cleanTIFF(info, opts){
   if(/DNG|CR2/.test(info.format) || info.exif.some(function(e){ return e.id === 0x014A; })){
     throw new Error('Это RAW-снимок или многослойный TIFF (SubIFD) — переписывать его небезопасно. Экспортируйте копию без метаданных из графического редактора.');
   }
-  var ifds = [], off = u32(4), seen = {};
-  while(off && !seen[off] && off + 2 <= u8.length && ifds.length < 64){
-    seen[off] = true;
+  function readIfd(off){
     var n = u16(off), entries = [];
     if(off + 2 + n * 12 > u8.length) throw new Error('TIFF: каталог тегов обрезан — файл повреждён.');
     for(var i = 0; i < n; i++){
@@ -3718,8 +3956,14 @@ async function cleanTIFF(info, opts){
       var vo = sz <= 4 ? e + 8 : u32(e + 8);
       entries.push({tag: u16(e), type: type, cnt: cnt, sz: sz, data: u8.slice(vo, vo + sz)});
     }
-    ifds.push(entries);
-    off = off + 2 + n * 12 + 4 <= u8.length ? u32(off + 2 + n * 12) : 0;
+    return entries;
+  }
+  var ifds = [], off = u32(4), seen = {};
+  while(off && !seen[off] && off + 2 <= u8.length && ifds.length < 64){
+    seen[off] = true;
+    var count = u16(off);
+    ifds.push(readIfd(off));
+    off = off + 2 + count * 12 + 4 <= u8.length ? u32(off + 2 + count * 12) : 0;
   }
   if(!ifds.length) throw new Error('TIFF: не найдено ни одного изображения.');
   var out = [], pos = 0;
@@ -3730,13 +3974,43 @@ async function cleanTIFF(info, opts){
   var head = new Uint8Array(8);
   head.set(u8.subarray(0, 4));
   put(head);
+  var keepExif = keptCat(opts, 'exif');
+  function wanted(e){
+    if(e.tag === 0x8773) return opts.keepColor;
+    if(e.tag === 0x0112) return opts.keepOrientation || keepExif;
+    if(TIFF_KEEP[e.tag]) return true;
+    if(e.tag === 0x02BC) return keptCat(opts, 'xmp');
+    if(e.tag === 0x83BB || e.tag === 0x8649) return keptCat(opts, 'iptc');
+    if(e.tag === 0xCD41) return keptCat(opts, 'c2pa');
+    if(e.tag === 0x8825) return keepExif && !opts.stripGps;
+    return keepExif;
+  }
+  /* записать каталог тегов и вернуть {позиция, буфер}; вложенные каталоги EXIF / GPS пишутся раньше него */
+  function writeIfd(keep, depth){
+    keep.forEach(function(e){
+      if(e.tag === 0x02BC && opts.stripGps){ var x = blankXmpGps(e.data); if(x) e.data = x; }
+      if((e.tag !== 0x8769 && e.tag !== 0x8825 && e.tag !== 0xA005) || e.data.length < 4) return;
+      var sub = new DataView(e.data.buffer, e.data.byteOffset, 4).getUint32(0, le);
+      if(!sub || sub + 2 > u8.length || depth > 3) return;
+      var at = writeIfd(readIfd(sub), depth + 1).at;
+      e.type = 4; e.cnt = 1; e.sz = 4; e.data = new Uint8Array(4);
+      new DataView(e.data.buffer).setUint32(0, at, le);
+    });
+    keep.sort(function(a, b){ return a.tag - b.tag; });
+    keep.forEach(function(e){ if(e.sz > 4) e.off = put(e.data); });
+    var ifd = new Uint8Array(2 + keep.length * 12 + 4), w = new DataView(ifd.buffer);
+    w.setUint16(0, keep.length, le);
+    keep.forEach(function(e, k){
+      var q = 2 + k * 12;
+      w.setUint16(q, e.tag, le); w.setUint16(q + 2, e.type, le); w.setUint32(q + 4, e.cnt, le);
+      if(e.sz > 4) w.setUint32(q + 8, e.off, le);
+      else ifd.set(e.data.subarray(0, 4), q + 8);
+    });
+    return {at: put(ifd), buf: ifd};
+  }
   var link = {buf: head, at: 4};
   ifds.forEach(function(entries){
-    var keep = entries.filter(function(e){
-      if(e.tag === 0x8773) return opts.keepColor;
-      if(e.tag === 0x0112) return opts.keepOrientation;
-      return !!TIFF_KEEP[e.tag];
-    });
+    var keep = entries.filter(wanted);
     var get = function(t){ return keep.filter(function(e){ return e.tag === t; })[0]; };
     var nums = function(e){
       var v = new DataView(e.data.buffer), a = [];
@@ -3757,79 +4031,115 @@ async function cleanTIFF(info, opts){
       var w = new DataView(o.data.buffer);
       moved.forEach(function(v, k){ w.setUint32(k * 4, v, le); });
     });
-    keep.sort(function(a, b){ return a.tag - b.tag; });
-    keep.forEach(function(e){ if(e.sz > 4) e.off = put(e.data); });
-    var ifd = new Uint8Array(2 + keep.length * 12 + 4), w = new DataView(ifd.buffer);
-    w.setUint16(0, keep.length, le);
-    keep.forEach(function(e, k){
-      var q = 2 + k * 12;
-      w.setUint16(q, e.tag, le); w.setUint16(q + 2, e.type, le); w.setUint32(q + 4, e.cnt, le);
-      if(e.sz > 4) w.setUint32(q + 8, e.off, le);
-      else ifd.set(e.data.subarray(0, 4), q + 8);
-    });
-    var at = put(ifd);
-    new DataView(link.buf.buffer).setUint32(link.at, at, le);
-    link = {buf: ifd, at: 2 + keep.length * 12};
+    var written = writeIfd(keep, 0);
+    new DataView(link.buf.buffer).setUint32(link.at, written.at, le);
+    link = {buf: written.buf, at: written.buf.length - 4};
   });
   return concatBytes(out);
 }
 
 /* AVIF/HEIC: смещения внутри файла менять нельзя, поэтому содержимое блоков метаданных затирается на месте */
-async function cleanBMFF(info){
-  var u8 = info.bytes.slice(), bm = info.bmff;
+async function cleanBMFF(info, opts){
+  var u8 = info.bytes.slice(), bm = info.bmff, cats = chunkCats(info);
   if(!bm) throw new Error('Структура файла не разобрана.');
+  function scatter(extents, data){
+    var at = 0;
+    extents.forEach(function(e){ u8.set(data.subarray(at, at + e.to - e.from), e.from); at += e.to - e.from; });
+  }
   bm.items.forEach(function(it){
     var total = it.extents.reduce(function(n, e){ return n + (e.to - e.from); }, 0), fill = new Uint8Array(total);
+    if(keptCat(opts, it.kind)){
+      if(!edits(opts)) return;
+      var data = concatBytes(it.extents.map(function(e){ return u8.subarray(e.from, e.to); }));
+      if(it.kind === 'exif'){ if(data.length > 8 && editExif(data, 4 + be32(data, 0), opts)) scatter(it.extents, data); }
+      else if(opts.stripGps){ var x = blankXmpGps(data); if(x) scatter(it.extents, x); }
+      return;
+    }
     if(it.kind === 'exif'){
       var empty = [0, 0, 0, 0, 0x4D, 0x4D, 0, 0x2A, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0];
       if(total >= empty.length) fill.set(empty);
     } else {
       fill.fill(0x20);
-      var x = '<x:xmpmeta xmlns:x="adobe:ns:meta/"/>';
-      if(total >= x.length) for(var i = 0; i < x.length; i++) fill[i] = x.charCodeAt(i);
+      var xm = '<x:xmpmeta xmlns:x="adobe:ns:meta/"/>';
+      if(total >= xm.length) for(var i = 0; i < xm.length; i++) fill[i] = xm.charCodeAt(i);
     }
-    var at = 0;
-    it.extents.forEach(function(e){ u8.set(fill.subarray(at, at + e.to - e.from), e.from); at += e.to - e.from; });
+    scatter(it.extents, fill);
   });
-  bm.boxes.forEach(function(b){ u8.set([0x66, 0x72, 0x65, 0x65], b.start + 4); u8.fill(0, b.start + b.hdr, b.end); });
-  bm.blank.forEach(function(r){ u8.fill(0, r.from, r.to); });
+  bm.boxes.forEach(function(b){
+    if(keptBlock(opts, cats, b.start)){
+      if(opts.stripGps && cats[b.start] === 'xmp'){
+        var x = blankXmpGps(u8.subarray(b.start + b.hdr + 16, b.end));
+        if(x) u8.set(x, b.start + b.hdr + 16);
+      }
+      return;
+    }
+    u8.set([0x66, 0x72, 0x65, 0x65], b.start + 4); u8.fill(0, b.start + b.hdr, b.end);
+  });
+  bm.blank.forEach(function(r){ if(!keptCat(opts, r.cat)) u8.fill(0, r.from, r.to); });
   return u8;
 }
 
-async function cleanJXL(info){
-  var u8 = info.bytes;
+/* JPEG XL: EXIF и XMP лежат в боксах, иногда сжатых Brotli («brob») */
+async function editJxlBox(box, hdr, opts){
+  var d = box.subarray(hdr), type = latin1(box.subarray(4, 8));
+  if(type === 'brob'){
+    type = latin1(d.subarray(0, 4));
+    if(type !== 'Exif' && type !== 'xml ') return null;
+    try{ d = await inflate(d.subarray(4), 'brotli'); }catch(e){ return null; }
+  }
+  var data = d.slice(), changed = false;
+  if(type === 'Exif') changed = data.length > 8 && editExif(data, 4 + be32(data, 0), opts);
+  else if(type === 'xml ' && opts.stripGps){ var x = blankXmpGps(data); if(x){ data = x; changed = true; } }
+  if(!changed) return null;
+  var n = data.length + 8;
+  return concatBytes([new Uint8Array([n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]), bytesFromLatin1(type), data]);
+}
+async function cleanJXL(info, opts){
+  var u8 = info.bytes, cats = chunkCats(info), parts = [];
   if(u8[0] === 0xFF) return u8.slice();
-  return concatBytes(isoBoxes(u8, 0, u8.length).filter(function(b){ return /^(JXL |ftyp|jxll|jxlc|jxlp|jxli)$/.test(b.type); })
-    .map(function(b){ return u8.subarray(b.start, b.end); }));
+  var boxes = isoBoxes(u8, 0, u8.length);
+  for(var i = 0; i < boxes.length; i++){
+    var b = boxes[i], plain = /^(JXL |ftyp|jxll|jxlc|jxlp|jxli)$/.test(b.type);
+    if(!plain && !keptBlock(opts, cats, b.start)) continue;
+    var piece = u8.subarray(b.start, b.end);
+    if(!plain && edits(opts)) piece = (await editJxlBox(piece, b.hdr, opts)) || piece;
+    parts.push(piece);
+  }
+  return concatBytes(parts);
 }
 
 async function cleanSVG(info, opts){
   var parsed = parseSvgDoc(utf8or1(info.bytes).s);
   if(!parsed) throw new Error('SVG не является корректным XML.');
+  var keepText = keptCat(opts, 'text'), keepXmp = keptCat(opts, 'xmp'), keepOther = keptCat(opts, 'other');
+  var innerOpts = opts.keepCats ? {keepColor: opts.keepColor, keepOrientation: true, scrubStealth: true} : opts;
   var doc = parsed.doc, root = doc.documentElement, drop = [], els = [root];
   var walker = doc.createTreeWalker(doc, NodeFilter.SHOW_ALL), node;
   while((node = walker.nextNode())){
-    if(node.nodeType === 8 || node.nodeType === 7 || node.nodeType === 10){ drop.push(node); continue; }
+    if(node.nodeType === 8){ if(!keepText) drop.push(node); continue; }
+    if(node.nodeType === 7 || node.nodeType === 10){ if(!keepOther) drop.push(node); continue; }
     if(node.nodeType !== 1) continue;
     var ln = node.localName;
-    if((node.namespaceURI && SVG_EDITOR_NS.test(node.namespaceURI)) || ln === 'metadata' || ((ln === 'title' || ln === 'desc') && node.parentNode === root)) drop.push(node);
-    else els.push(node);
+    var gone = (node.namespaceURI && SVG_EDITOR_NS.test(node.namespaceURI) && !keepOther) || (ln === 'metadata' && !keepXmp) ||
+      ((ln === 'title' || ln === 'desc') && node.parentNode === root && !keepText);
+    (gone ? drop : els).push(node);
   }
   drop.forEach(function(n){ if(n.parentNode) n.parentNode.removeChild(n); });
   for(var i = 0; i < els.length; i++){
     var el_ = els[i];
     Array.prototype.slice.call(el_.attributes).forEach(function(a){
+      if(keepOther) return;
       if(a.namespaceURI && SVG_EDITOR_NS.test(a.namespaceURI)) el_.removeAttributeNode(a);
       else if(a.namespaceURI === 'http://www.w3.org/2000/xmlns/' && SVG_EDITOR_NS.test(a.value)) el_.removeAttributeNode(a);
     });
-    if(el_.localName === 'image'){
+    if(el_.localName === 'image' && !keptCat(opts, 'svgimage')){
       var XL = 'http://www.w3.org/1999/xlink';
       var href = el_.getAttribute('href') || el_.getAttributeNS(XL, 'href') || '';
       var m = href.match(/^data:image\/[\w.+-]+;base64,([\s\S]*)$/), bytes = m && b64decode(m[1]);
       if(bytes){
         var inner = await analyze(new File([bytes], 'embedded'));
         if(canClean(inner) && inner.kind !== 'svg'){
-          var cleaned = await CLEANERS[inner.kind](inner, opts);
+          var cleaned = await CLEANERS[inner.kind](inner, innerOpts);
           var uri = 'data:' + IMAGE_KINDS[inner.kind] + ';base64,' + bytesToB64(cleaned);
           if(el_.hasAttribute('href')) el_.setAttribute('href', uri); else el_.setAttributeNS(XL, 'xlink:href', uri);
         }
@@ -3844,16 +4154,28 @@ async function cleanSVG(info, opts){
     });
     if(!still && root.hasAttribute('xmlns:' + pre)) root.removeAttribute('xmlns:' + pre);
   });
-  return new TextEncoder().encode('<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(root) + '\n');
+  /* объявления, дописанные только ради разбора, не должны остаться в файле без надобности */
+  (parsed.fixed || []).forEach(function(pre){
+    var still = Array.prototype.some.call(used, function(n){
+      return n.prefix === pre || Array.prototype.some.call(n.attributes, function(a){ return a.prefix === pre; });
+    });
+    if(!still && root.getAttribute('xmlns:' + pre) === 'urn:undeclared:' + pre) root.removeAttribute('xmlns:' + pre);
+  });
+  /* при полной очистке пишется только корневой элемент; при выборочной — документ целиком (комментарии вне корня) */
+  var xml = new XMLSerializer().serializeToString(opts.keepCats ? doc : root).replace(/^\s*<\?xml\s[^>]*\?>\s*/, '');
+  return new TextEncoder().encode('<?xml version="1.0" encoding="UTF-8"?>\n' + xml + '\n');
 }
 
 async function cleanICO(info, opts){
-  var u8 = info.bytes, n = le16(u8, 4), imgs = [];
+  var u8 = info.bytes, n = le16(u8, 4), imgs = [], keepText = keptCat(opts, 'text');
+  if(keepText && opts.keepColor) return u8.slice();
   for(var i = 0; i < n; i++){
     var e = 6 + i * 16, size = le32(u8, e + 8), off = le32(u8, e + 12), data = u8.subarray(off, off + size);
     if(data[0] === 0x89 && startsWith(data, 'PNG', 1)){
       var parts = [data.subarray(0, 8)];
-      pngChunkList(data).forEach(function(c){ if(c.type.charCodeAt(0) < 97 || PNG_RENDER[c.type] || (opts.keepColor && PNG_COLOR[c.type])) parts.push(data.subarray(c.start, c.end)); });
+      pngChunkList(data).forEach(function(c){
+        if(c.type.charCodeAt(0) < 97 || PNG_RENDER[c.type] || (PNG_COLOR[c.type] ? opts.keepColor : keepText)) parts.push(data.subarray(c.start, c.end));
+      });
       data = concatBytes(parts);
     }
     imgs.push(data);
@@ -3892,11 +4214,15 @@ function cleanName(name, ext){
 /* Проверить результат повторным разбором: что из метаданных всё-таки осталось */
 async function verifyClean(bytes, name, mime, opts){
   var check = await analyze(new File([bytes], name, {type: mime}));
+  /* opts.expected — сколько блоков каждой категории решено оставить */
+  var expected = opts.expected || {};
   var left = metadataInventory(check).filter(function(x){
-    if(x.cat === 'color') return !opts.keepColor;
-    if(x.cat === 'orientation') return !opts.keepOrientation;
-    return true;
+    if(x.cat === 'color') return !opts.keepColor && check.kind !== 'bmff';
+    if(x.cat === 'orientation') return !opts.keepOrientation && !expected.exif;
+    return x.count > (expected[x.cat] || 0);
   });
+  if(opts.stripGps && (check.gps || xmpHasGps(check))) left.push({cat: 'gps', label: 'Геолокация (GPS)', count: 1});
+  if(opts.stripThumb && check.embedded.some(function(e){ return e.label === 'Миниатюра из EXIF'; })) left.push({cat: 'thumb', label: 'Миниатюра в EXIF', count: 1});
   releaseInfo(check);
   return {left: left, info: check};
 }
@@ -4080,6 +4406,13 @@ function valNode(v){
   return el('span', {text: String(v)});
 }
 
+/* поле не-строка: дерево значения с той же шапкой */
+function valBlock(name, v){
+  var box = el('div', {class: 'blk'});
+  box.append(el('div', {class: 'bh'}, el('div', {class: 'bt', text: name}),
+    blkActs(box, copyBtn(function(){ return typeof v === 'string' ? v : JSON.stringify(v, null, 2); }))), el('div', {class: 'bb'}, valNode(v)));
+  return box;
+}
 function textBlock(title, key, val, opt){
   opt = opt || {};
   var box = el('div', {class: 'blk', 'data-searchable': '1'});
@@ -4099,6 +4432,7 @@ function textBlock(title, key, val, opt){
     var on = false, fr = null;
     b.addEventListener('click', function(){
       on = !on;
+      setFold(box, false);
       if(on){
         var isHtml = /<\/?[a-z][\s\S]*>/i.test(val);
         var doc = '<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="script-src \'none\'"><base target=_blank><style>body{font:14px/1.5 system-ui,sans-serif;margin:12px;color:#222;word-break:break-word}img{max-width:100%}pre{white-space:pre-wrap}</style>' + (isHtml ? val : '<pre>' + esc(val) + '</pre>');
@@ -4114,7 +4448,7 @@ function textBlock(title, key, val, opt){
     });
     head.appendChild(b);
   }
-  head.appendChild(copyBtn(txt));
+  head.append(blkActs(box, copyBtn(txt)));
   box.append(head, body);
   return box;
 }
@@ -4251,7 +4585,6 @@ function renderHero(info, activeCand, onTab){
   acts.appendChild(dlBtn(info.file.name.replace(/\.[^.]+$/, '') + '_meta.json', function(){ return JSON.stringify(buildReport(info), null, 2); }, 'Скачать полный отчёт'));
   var jumpJson = el('a', {class: 'btn sm', href: '#sec-json', text: 'Полный JSON ↓'});
   acts.appendChild(jumpJson);
-  if(info.isImage) acts.appendChild(el('a', {class: 'btn sm', href: '#sec-clean', text: '🧹 Очистить метаданные'}));
   right.appendChild(acts);
 
   // Tabs if multiple card variants exist (e.g., both ccv3 and chara)
@@ -4287,6 +4620,7 @@ function renderCard(c, info){
 
   if(c.type === 'book'){
     out.appendChild(renderBook(root, 'Лорбук / World Info (отдельный файл)', 'sec-book'));
+    foldablePanel(out.firstChild);
     return out;
   }
 
@@ -4576,9 +4910,7 @@ function renderCard(c, info){
   if(restD.length || restRoot.length){
     var os = sec('sec-other', 'Прочие поля (нестандартные / дополнительные)');
     function oneField(src, k){
-      return typeof src[k] === 'string'
-        ? textBlock(k, k, src[k])
-        : el('div', {class: 'blk'}, el('div', {class: 'bh'}, el('div', {class: 'bt', text: k})), el('div', {class: 'bb'}, valNode(src[k])));
+      return typeof src[k] === 'string' ? textBlock(k, k, src[k]) : valBlock(k, src[k]);
     }
     if(restD.length){
       os.appendChild(el('h3', {text: hasData ? 'Внутри data' : 'В корне JSON'}));
@@ -4591,6 +4923,7 @@ function renderCard(c, info){
     out.appendChild(os);
   }
 
+  Array.prototype.forEach.call(out.children, foldablePanel);
   return out;
 }
 
@@ -4623,7 +4956,7 @@ function renderBook(book, title, id){
   if(rest.length){
     s.appendChild(el('h3', {text: 'Остальные поля лорбука'}));
     for(var rk = 0; rk < rest.length; rk++){
-      s.appendChild(el('div', {class: 'blk'}, el('div', {class: 'bh'}, el('div', {class: 'bt', text: rest[rk]})), el('div', {class: 'bb'}, valNode(book[rest[rk]]))));
+      s.appendChild(valBlock(rest[rk], book[rest[rk]]));
     }
   }
 
@@ -4719,7 +5052,6 @@ function renderOrigin(info){
       list.appendChild(el('div', {class: 'pitem'}, badge(b[0], b[1]), el('div', null, el('b', {text: p.label}), p.detail ? el('span', {class: 'mut', text: ' — ' + p.detail}) : null)));
     });
     s.appendChild(list);
-    s.appendChild(el('div', {class: 'row', style: 'margin-top:10px'}, el('a', {class: 'btn sm primary', href: '#sec-clean', text: '🧹 Очистить метаданные ↓'})));
   } else {
     s.appendChild(el('div', {class: 'okbox', text: '✓ Личных данных в метаданных не найдено.'}));
   }
@@ -4944,12 +5276,235 @@ function checkbox(label, key, title){
   cb.addEventListener('change', function(){ cleanOpts[key] = cb.checked; });
   return el('label', {class: 'opt', title: title || null}, cb, el('span', {text: label}));
 }
+
+function shortText(s, n){
+  s = String(s === null || s === undefined ? '' : s).replace(/\s+/g, ' ').trim();
+  return s.length > n ? s.slice(0, n) + '…' : s;
+}
+function textPreview(t){
+  if(!t) return '';
+  var j = t.decoded && t.decoded.json;
+  if(t.asset) return 'картинка-ассет карточки персонажа';
+  if(t.isCard && j){
+    var nm = (j.data && j.data.name) || j.name;
+    return 'карточка персонажа' + (nm ? ' «' + shortText(nm, 60) + '»' : '');
+  }
+  return shortText(t.value, 120);
+}
+function exifSummary(info){
+  var want = ['Make', 'Model', 'LensModel', 'Software', 'DateTimeOriginal', 'DateTime', 'Artist', 'Copyright', 'BodySerialNumber', 'CameraOwnerName', 'HostComputer', 'ImageDescription', 'UserComment'];
+  var found = [];
+  want.forEach(function(nm){
+    var e = info.exif.filter(function(x){ return x.name === nm && x.ifd !== 'IFD1'; })[0];
+    if(e && found.length < 5) found.push(nm + ': ' + shortText(e.value, 40));
+  });
+  return found.join(' · ') || (info.exif.length + ' тегов');
+}
+/* краткое пояснение к строке категории: что именно в ней лежит */
+function cleanDetail(info, cat){
+  var chunks = info.chunks.filter(function(c){ return c.meta && (c.meta === 'comment' ? 'text' : c.meta) === cat; });
+  var names = function(){
+    var seen = {};
+    return chunks.map(function(c){ return c.type + (c.note ? ' (' + shortText(c.note, 40) + ')' : ''); })
+      .filter(function(x){ if(seen[x]) return false; seen[x] = 1; return true; }).join(', ');
+  };
+  if(cat === 'exif' && info.exif.length) return exifSummary(info);
+  if(cat === 'xmp' && info.xmp.length){
+    var props = [];
+    info.xmp.forEach(function(x){ (x.props || []).forEach(function(p){ if(props.length < 4) props.push(p[0] + ': ' + shortText(p[1], 40)); }); });
+    return props.join(' · ') || names();
+  }
+  if(cat === 'iptc' && info.iptc.length) return info.iptc.slice(0, 4).map(function(r){ return r.name + ': ' + shortText(r.value, 40); }).join(' · ');
+  if(cat === 'text'){
+    var t = chunks.length === 1 && chunks[0].ref ? [chunks[0].ref] : info.texts.filter(function(x){ return !x.inTable && !x.deep; });
+    if(t.length === 1) return t[0].key + ' — ' + textPreview(t[0]);
+  }
+  if(cat === 'trailing' && info.trailing){
+    var parts = [info.trailing.note || 'неизвестные данные'];
+    if(info.mpf && info.mpf.length > 1) parts.push('доп. кадры MPF: ' + (info.mpf.length - 1));
+    if(info.motion) parts.push('видео Motion Photo');
+    return parts.join(' · ');
+  }
+  return names();
+}
+
+/* Что можно удалить из файла: по строке на категорию, а тексты и прочие блоки — ещё и по одному */
+function cleanModel(info){
+  var inv = metadataInventory(info), groups = [], byBlock = /^(png|jpeg|webp|gif|jxl)$/.test(info.kind);
+  var mpfInTail = info.kind === 'jpeg' && !!info.trailing && !info.trailing.zeros;
+  var isMpf = function(c){ return mpfInTail && c.note === 'Multi-Picture Format'; };
+  var cardBlock = function(t){ return !!(t && (t.isCard || t.asset)); };
+  var model = {groups: groups, orientOnly: false, mpf: info.chunks.some(isMpf), gps: false, thumb: false};
+  var anyCardText = info.texts.some(function(t){ return cardBlock(t) && !t.inTable; });
+  inv.forEach(function(x){
+    if(x.cat === 'orientation'){ model.orientOnly = true; return; }
+    if(x.cat === 'color') return;
+    if(x.cat === 'stealth'){
+      groups.push({id: 'stealth', cat: 'stealth', title: x.label, size: x.size, count: 1, detail: info.stealth.mode + ' — в младших битах пикселей; удаление на глаз незаметно'});
+      return;
+    }
+    var g = {id: 'g:' + x.cat, cat: x.cat, title: x.label, count: x.count, size: x.size, kids: null, card: false};
+    if(byBlock && (x.cat === 'text' || x.cat === 'other')){
+      var list = info.chunks.filter(function(c){
+        return c.meta && c.offset !== null && c.offset !== undefined && (c.meta === 'comment' ? 'text' : c.meta) === x.cat && !isMpf(c);
+      });
+      if(x.cat === 'other'){
+        g.count = list.length;
+        g.size = list.reduce(function(n, c){ return n + (c.length || 0); }, 0);
+        if(!g.count) return;
+      }
+      if(list.length > 1) g.kids = list.map(function(c){
+        var t = c.ref;
+        return {id: 'b:' + c.offset, off: c.offset, count: c.count || 1, size: c.length || 0, card: cardBlock(t),
+          title: c.type + (t ? ' · ' + t.key : ''), detail: t ? textPreview(t) : (c.note || '')};
+      });
+    }
+    g.detail = g.kids ? '' : cleanDetail(info, x.cat);
+    if(x.cat === 'text') g.card = g.kids ? g.kids.some(function(k){ return k.card; }) : anyCardText;
+    if(x.cat === 'exif') g.card = info.texts.some(function(t){ return t.isCard && t.inTable; });
+    groups.push(g);
+  });
+  /* отдельные переключатели внутри EXIF / XMP: их можно убрать, оставив сам блок */
+  var exif = groups.filter(function(g){ return g.cat === 'exif'; })[0];
+  var xmp = groups.filter(function(g){ return g.cat === 'xmp'; })[0];
+  var gpsHost = (info.gps && exif) || (xmpHasGps(info) && xmp) ? (info.gps && exif ? exif : xmp) : null;
+  if(gpsHost){
+    model.gps = true;
+    (gpsHost.extra || (gpsHost.extra = [])).push({id: 'gps', title: '📍 Геолокация (GPS)',
+      detail: info.gps ? info.gps.lat.toFixed(5) + ', ' + info.gps.lon.toFixed(5) : 'координаты в XMP'});
+  }
+  var thumb = info.embedded.filter(function(x){ return x.label === 'Миниатюра из EXIF'; })[0];
+  if(thumb && exif){
+    model.thumb = true;
+    (exif.extra || (exif.extra = [])).push({id: 'thumb', title: 'Миниатюра внутри EXIF', size: thumb.bytes.length,
+      detail: 'может показывать картинку до обрезки и правок'});
+  }
+  var hasColor = inv.some(function(x){ return x.cat === 'color'; });
+  if(hasColor && !/^(bmff|jxl|svg)$/.test(info.kind)){
+    groups.push({id: 'color', cat: 'color', option: 'keepColor', invert: true, title: 'Цветовой профиль',
+      detail: (info.icc && info.icc.description ? info.icc.description + ' — ' : '') + 'без него цвета могут немного измениться',
+      size: inv.filter(function(x){ return x.cat === 'color'; })[0].size});
+  }
+  if(info.orientation > 1 && info.orientation <= 8){
+    groups.push({id: 'orientation', cat: 'orientation', option: 'keepOrientation', invert: true, title: 'Поворот (тег Orientation)',
+      detail: 'без него картинка может отображаться боком'});
+  }
+  return model;
+}
+
+/* отмечено = удалить; info._clean хранит только то, с чего сняли отметку */
+function rowRemoves(info, row){
+  if(row.option) return row.invert ? !cleanOpts[row.option] : cleanOpts[row.option];
+  return !info._clean[row.id];
+}
+function setRemove(info, row, on){
+  if(row.option){ cleanOpts[row.option] = row.invert ? !on : on; return; }
+  if(on) delete info._clean[row.id]; else info._clean[row.id] = true;
+}
+
+/* Перевести отметки в параметры очистки. Без снятых отметок это обычная полная очистка. */
+function cleanSelection(info, model){
+  var opts = {keepColor: cleanOpts.keepColor, keepOrientation: cleanOpts.keepOrientation, scrubStealth: true};
+  var expected = {}, keepCats = {}, keepAt = {}, shown = {}, selective = false, removes = false;
+  var add = function(cat, n){ expected[cat] = (expected[cat] || 0) + n; };
+  model.groups.forEach(function(g){
+    if(g.option){ if(rowRemoves(info, g)) removes = true; return; }
+    if(g.cat === 'stealth'){
+      if(rowRemoves(info, g)) removes = true;
+      else { opts.scrubStealth = false; add('stealth', 1); }
+      return;
+    }
+    shown[g.cat] = true;
+    var rows = g.kids || [g];
+    var kept = rows.filter(function(r){ return !rowRemoves(info, r); });
+    if(kept.length < rows.length) removes = true;
+    if(!kept.length) return;
+    selective = true;
+    kept.forEach(function(r){ add(g.cat, r.count); });
+    if(kept.length === rows.length) keepCats[g.cat] = true;
+    else kept.forEach(function(r){ keepAt[r.off] = true; });
+    (g.extra || []).forEach(function(r){ if(rowRemoves(info, r)) removes = true; });
+  });
+  if(selective){
+    /* чего нет в списке, то при выборочной очистке не трогаем */
+    ['text', 'xmp', 'iptc', 'c2pa', 'thumb', 'time', 'other', 'trailing'].forEach(function(cat){ if(!shown[cat]) keepCats[cat] = true; });
+    if(model.orientOnly) keepCats.exif = opts.keepOrientation;
+    if(model.mpf && keepCats.trailing) add('other', 1);
+    opts.keepCats = keepCats;
+    opts.keepAt = keepAt;
+    opts.stripGps = model.gps && !info._clean.gps;
+    opts.stripThumb = model.thumb && !info._clean.thumb;
+  }
+  opts.expected = expected;
+  return {opts: opts, selective: selective, removes: removes};
+}
+
+function cleanList(info, model, onChange){
+  info._clean = info._clean || {};
+  var list = el('div', {class: 'cl-list'}), syncers = [];
+  function sync(){ syncers.forEach(function(f){ f(); }); onChange(); }
+  function line(row, cls, rows, parent){
+    var cb = el('input', {type: 'checkbox'});
+    var state = el('span', {class: 'badge'});
+    var label = el('label', {class: 'cl-row' + (cls ? ' ' + cls : '')}, cb,
+      el('div', {class: 'cl-main'},
+        el('div', {class: 'cl-t'}, el('span', {text: row.title}), row.kids ? badge(String(row.kids.length)) : null, row.card && !row.kids ? badge('🎴 карточка', 'pur') : null),
+        row.detail ? el('div', {class: 'cl-d', title: row.detail, text: row.detail}) : null),
+      el('div', {class: 'cl-s'}, state, row.size ? el('span', {text: fmtBytes(row.size)}) : null));
+    cb.addEventListener('change', function(){
+      (rows || [row]).forEach(function(r){ setRemove(info, r, cb.checked); });
+      sync();
+    });
+    syncers.push(function(){
+      var all = rows || [row], n = all.filter(function(r){ return rowRemoves(info, r); }).length;
+      /* пока блок EXIF / XMP удаляется целиком, переключатели внутри него не имеют смысла */
+      var locked = !!parent && rowRemoves(info, parent);
+      cb.checked = locked || n === all.length;
+      cb.indeterminate = !locked && n > 0 && n < all.length;
+      cb.disabled = locked;
+      label.classList.toggle('dis', locked);
+      state.className = 'badge ' + (cb.checked ? 'err' : (cb.indeterminate ? 'warn' : 'ok'));
+      state.textContent = cb.checked ? 'удалить' : (cb.indeterminate ? 'частично' : 'оставить');
+    });
+    list.appendChild(label);
+  }
+  model.groups.forEach(function(g){
+    line(g, '', g.kids);
+    (g.kids || []).forEach(function(k){ line(k, 'sub'); });
+    (g.extra || []).forEach(function(k){ line(k, 'sub', null, g); });
+  });
+
+  /* быстрый выбор */
+  var every = [];
+  model.groups.forEach(function(g){ (g.kids || [g]).forEach(function(r){ every.push({row: r, group: g}); }); });
+  var extras = [];
+  model.groups.forEach(function(g){ (g.extra || []).forEach(function(r){ extras.push(r); }); });
+  function preset(text, fn){
+    var b = el('button', {class: 'btn sm', type: 'button', text: text});
+    b.addEventListener('click', function(){
+      every.forEach(function(x){ if(!x.row.option) setRemove(info, x.row, fn(x.row)); });
+      extras.forEach(function(r){ setRemove(info, r, fn(r)); });
+      cleanOpts.keepColor = cleanOpts.keepOrientation = true;
+      sync();
+    });
+    return b;
+  }
+  var hasCardRow = every.some(function(x){ return x.row.card; });
+  var quick = el('div', {class: 'row cl-quick'}, el('span', {class: 'mut', text: 'Быстрый выбор:'}),
+    preset('Всё', function(){ return true; }),
+    model.gps ? preset('Только геолокацию', function(r){ return r.id === 'gps'; }) : null,
+    hasCardRow ? preset('Всё, кроме карточки', function(r){ return !r.card; }) : null,
+    preset('Ничего', function(){ return false; }));
+  return {node: el('div', null, every.length ? quick : null, list), sync: sync, hasCardRow: hasCardRow,
+    cardRows: every.filter(function(x){ return x.row.card; }).map(function(x){ return x.row; })};
+}
+
 function renderCleanResult(info, r, box){
   box.innerHTML = '';
   var delta = r.bytes.length - r.before;
   var ok = !r.left.length;
   box.appendChild(el('div', {class: ok ? 'okbox' : 'warnbox'},
-    el('b', {text: ok ? '✓ Готово. Повторный разбор: метаданных не осталось.' : '⚠ Сделано, но повторный разбор всё ещё находит: ' + r.left.map(function(x){ return x.label + ' (' + x.count + ')'; }).join(', ')}),
+    el('b', {text: ok ? (r.selective ? '✓ Готово. Повторный разбор: отмеченного в файле не осталось.' : '✓ Готово. Повторный разбор: метаданных не осталось.') : '⚠ Сделано, но повторный разбор всё ещё находит: ' + r.left.map(function(x){ return x.label + ' (' + x.count + ')'; }).join(', ')}),
     el('div', {text: r.name + ' · ' + fmtBytes(r.bytes.length) + ' (' + (delta <= 0 ? '−' : '+') + fmtBytes(Math.abs(delta)) + ')'})));
   var again = el('button', {class: 'btn sm', type: 'button', text: '⬇ Скачать ещё раз'});
   again.addEventListener('click', function(){ saveBytes(r.bytes, r.name, r.mime); });
@@ -4960,50 +5515,73 @@ function renderCleanResult(info, r, box){
 function renderClean(info){
   if(!info.isImage) return null;
   var s = sec('sec-clean', 'Очистка метаданных');
-  var inv = metadataInventory(info);
-  var removable = inv.filter(function(x){ return x.cat !== 'color' && x.cat !== 'orientation'; });
+  var model = cleanModel(info), lossless = canClean(info);
+  var cardCand = info.cands.filter(function(c){ return c.type === 'card' || c.type === 'book'; })[0];
+  var cardWarn = null, go = null, goNote = null, list = null;
+  function update(){
+    if(cardWarn){
+      var keptAll = list && list.cardRows.length && list.cardRows.every(function(r){ return !rowRemoves(info, r); });
+      cardWarn.hidden = !!keptAll;
+    }
+    if(!go) return;
+    var sel = cleanSelection(info, model);
+    var nothing = model.groups.length > 0 && !sel.removes;
+    go.disabled = nothing;
+    go.textContent = nothing ? 'Отметьте, что удалить' : (sel.selective ? '🧹 Удалить отмеченное и скачать' : '🧹 Очистить и скачать');
+    goNote.textContent = info.kind === 'svg' ? 'удаляет метаданные и служебные данные редактора' : (info.kind === 'tiff' ? 'пиксели не пережимаются' : 'без потерь: пиксели не меняются');
+  }
+
+  if(cardCand){
+    var json = (info._origCands ? info._origCands[0] : cardCand).json;
+    cardWarn = el('div', {class: 'warnbox'}, el('b', {text: '⚠ Карточка персонажа тоже является метаданными и будет удалена. '}), 'Сохраните её заранее: ',
+      dlBtn((info.file.name.replace(/\.[^.]+$/, '') || 'card') + '.json', function(){ return JSON.stringify(json, null, 2); }, 'Скачать карточку .json'));
+  }
   if(info.unparsedMeta){
     s.appendChild(el('div', {class: 'warnbox', text: '⚠ ' + info.unparsedMeta + ' Без перекодирования пикселей их не удалить, а «Перекодировать пиксели» сработает, только если браузер умеет открывать этот формат.'}));
-  } else if(removable.length){
-    var tb = el('table', {class: 'grid'});
-    tb.appendChild(el('tr', null, ['Будет удалено', 'Блоков', 'Объём'].map(function(h){ return el('th', {text: h}); })));
-    removable.forEach(function(x){ tb.appendChild(el('tr', null, el('td', {text: x.label}), el('td', {text: String(x.count)}), el('td', {text: x.size ? fmtBytes(x.size) : '—'}))); });
-    s.appendChild(el('div', {class: 'tblwrap'}, tb));
-  } else {
+  } else if(!model.groups.length){
     s.appendChild(el('div', {class: 'okbox', text: '✓ Метаданных, которые можно удалить, не найдено' + (info.icc ? ' (есть только цветовой профиль).' : '.')}));
+  } else if(lossless){
+    s.appendChild(el('p', {class: 'mut', style: 'margin:0 0 4px', text: 'Отмеченное будет удалено, всё остальное останется в файле. Снимите отметку с того, что нужно сохранить.'}));
+    /* новые отметки — прежний результат к ним уже не относится */
+    list = cleanList(info, model, function(){ if(result) result.innerHTML = ''; update(); });
+    s.appendChild(list.node);
+  } else {
+    var tb = el('table', {class: 'grid'});
+    tb.appendChild(el('tr', null, ['Найдено в файле', 'Объём'].map(function(h){ return el('th', {text: h}); })));
+    model.groups.forEach(function(g){ tb.appendChild(el('tr', null, el('td', {text: g.title}), el('td', {text: g.size ? fmtBytes(g.size) : '—'}))); });
+    s.appendChild(el('div', {class: 'tblwrap'}, tb));
   }
-  var cardCand = info.cands.filter(function(c){ return c.type === 'card' || c.type === 'book'; })[0];
-  if(cardCand){
-    s.appendChild(el('div', {class: 'warnbox'}, el('b', {text: '⚠ Карточка персонажа тоже является метаданными и будет удалена. '}), 'Сохраните её заранее: ',
-      dlBtn((info.file.name.replace(/\.[^.]+$/, '') || 'card') + '.json', function(){ return JSON.stringify(cardCand.json, null, 2); }, 'Скачать карточку .json')));
-  }
-  var opts = el('div', {class: 'opts'}, checkbox('Сохранить цветовой профиль (иначе цвета могут немного измениться)', 'keepColor'),
-    info.orientation > 1 ? checkbox('Сохранить поворот (только тег Orientation)', 'keepOrientation', 'Без него картинка может отображаться боком') : null,
-    info.stealth ? checkbox('Стереть скрытые данные в пикселях (меняет младшие биты — на глаз незаметно)', 'scrubStealth') : null);
-  s.appendChild(opts);
-  if(info.kind === 'jpeg' && info.mpf && info.mpf.length > 1) s.appendChild(el('div', {class: 'infobox', text: 'Вместе с метаданными удалятся доп. кадры MPF (превью, карта глубины или HDR-карта яркости, как в Ultra HDR). Основное изображение не изменится, но на HDR-экранах может выглядеть обычным.'}));
-  if(info.motion) s.appendChild(el('div', {class: 'infobox', text: 'Приклеенное видео Motion Photo будет удалено — останется обычный снимок.'}));
-  if(info._ed && (info._ed.dirtyCard || info._ed.dirtyExtra)) s.appendChild(el('div', {class: 'infobox', text: 'Правки из редактора в очищенный файл не попадают — очищается исходный файл.'}));
+  if(cardWarn) s.appendChild(cardWarn);
+  if(info.kind === 'jpeg' && info.mpf && info.mpf.length > 1) s.appendChild(el('div', {class: 'infobox', text: 'Доп. кадры MPF (превью, карта глубины или HDR-карта яркости, как в Ultra HDR) лежат после конца файла и удаляются вместе с этими данными. Основное изображение не изменится, но на HDR-экранах может выглядеть обычным.'}));
+  if(info.motion) s.appendChild(el('div', {class: 'infobox', text: 'Приклеенное видео Motion Photo тоже лежит после конца файла: без него останется обычный снимок.'}));
+  if(info.kind === 'svg' && info.embedded.some(function(x){ return x.kind === 'svgimage'; })) s.appendChild(el('div', {class: 'infobox', text: 'Растровые картинки, встроенные в SVG, очищаются всегда.'}));
+  /* редактор — отдельный экран, поэтому пометку показывает и прячет он сам (data-dirtynote) */
+  var edNote = el('div', {class: 'infobox', 'data-dirtynote': '1', text: 'Правки из редактора в очищенный файл не попадают — очищается исходный файл.'});
+  edNote.hidden = !(info._ed && (info._ed.dirtyCard || info._ed.dirtyExtra));
+  s.appendChild(edNote);
 
   var result = el('div');
   var row = el('div', {class: 'row', style: 'margin-top:10px'});
   var working = function(btns, text){ btns.forEach(function(b){ b.disabled = true; }); result.innerHTML = ''; result.appendChild(el('p', {class: 'mut', text: text})); };
-  var fail = function(btns, e){ btns.forEach(function(b){ b.disabled = false; }); result.innerHTML = ''; result.appendChild(el('div', {class: 'warnbox', text: '⚠ ' + (e && e.message ? e.message : e)})); };
+  var done = function(btns){ btns.forEach(function(b){ b.disabled = false; }); update(); };
+  var fail = function(btns, e){ done(btns); result.innerHTML = ''; result.appendChild(el('div', {class: 'warnbox', text: '⚠ ' + (e && e.message ? e.message : e)})); };
   var buttons = [];
-  if(canClean(info)){
-    var go = el('button', {class: 'btn primary', type: 'button', text: '🧹 Очистить и скачать'});
+  if(lossless){
+    go = el('button', {class: 'btn primary', type: 'button'});
+    goNote = el('span', {class: 'mut'});
     go.addEventListener('click', async function(){
+      var sel = cleanSelection(info, model);
       working(buttons, 'Очищаю…');
       try{
-        var r = await cleanImage(info, cleanOpts);
+        var r = await cleanImage(info, sel.opts);
+        r.selective = sel.selective;
         saveBytes(r.bytes, r.name, r.mime);
         renderCleanResult(info, r, result);
-        buttons.forEach(function(b){ b.disabled = false; });
+        done(buttons);
       }catch(e){ fail(buttons, e); }
     });
     buttons.push(go);
-    row.appendChild(go);
-    row.appendChild(el('span', {class: 'mut', text: info.kind === 'svg' ? 'удаляет метаданные и служебные данные редактора' : (info.kind === 'tiff' ? 'пиксели не пережимаются' : 'без потерь: пиксели не меняются')}));
+    row.append(go, goNote);
   }
   s.appendChild(row);
   if(canReencode(info)){
@@ -5022,19 +5600,20 @@ function renderClean(info){
     re.addEventListener('click', async function(){
       working(buttons, 'Перерисовываю…');
       try{
-        var r = await reencodeImage(info, sel.value, Number(q.value) / 100, cleanOpts);
+        var r = await reencodeImage(info, sel.value, Number(q.value) / 100, {keepColor: cleanOpts.keepColor, keepOrientation: cleanOpts.keepOrientation, scrubStealth: true});
         saveBytes(r.bytes, r.name, r.mime);
         renderCleanResult(info, r, result);
-        buttons.forEach(function(b){ b.disabled = false; });
+        done(buttons);
       }catch(e){ fail(buttons, e); }
     });
     buttons.push(re);
     s.appendChild(el('div', {class: 'reenc'},
-      el('div', {class: 'mut', text: 'Второй способ — нарисовать картинку заново и сохранить «с нуля» (гарантированно без служебных блоков; поворот применяется к пикселям' + (info.chunks.some(function(c){ return /acTL|ANIM|Image/.test(c.type) && (c.type !== 'Image' || c.note !== 'кадр 1'); }) ? '; анимация превратится в первый кадр' : '') + '):'}),
+      el('div', {class: 'mut', text: 'Второй способ — нарисовать картинку заново и сохранить «с нуля»: отметки выше не учитываются, служебные блоки удаляются все; поворот применяется к пикселям' + (info.chunks.some(function(c){ return /acTL|ANIM|Image/.test(c.type) && (c.type !== 'Image' || c.note !== 'кадр 1'); }) ? '; анимация превратится в первый кадр' : '') + ':'}),
       el('div', {class: 'row'}, sel, qbox, re)));
   }
   s.appendChild(result);
   s.appendChild(el('div', {class: 'mut', style: 'font-size:12.5px;margin-top:10px', text: 'Не удаляется то, что нарисовано на самой картинке, и невидимые водяные знаки внутри пикселей (например, Google SynthID). Исходный файл на диске не меняется — скачивается очищенная копия.'}));
+  if(list) list.sync(); else update();
   return s;
 }
 
@@ -5097,10 +5676,10 @@ function renderImageInfo(info){
           inn.appendChild(tree(jsonObj, undefined, true));
         })(d.json);
       } else {
-        inn.appendChild(el('div', {class: 'blk', style: 'margin-top:8px'},
-          el('div', {class: 'bh'}, el('div', {class: 'bt', text: 'Значение'}), copyBtn(d.text)),
-          el('div', {class: 'bb', text: clip(d.text, 100000)})
-        ));
+        var vb = el('div', {class: 'blk', style: 'margin-top:8px'});
+        vb.append(el('div', {class: 'bh'}, el('div', {class: 'bt', text: 'Значение'}), blkActs(vb, copyBtn(d.text))),
+          el('div', {class: 'bb', text: clip(d.text, 100000)}));
+        inn.appendChild(vb);
       }
       if(!t.hideRaw && (d.steps.length || d.json)){
         inn.appendChild(el('details', null,
@@ -5176,6 +5755,13 @@ var batch = null;
 function batchDirty(){
   return !!(batch && batch.items.some(function(it){ return it.info && it.info._ed && (it.info._ed.dirtyCard || it.info._ed.dirtyExtra); }));
 }
+/* экран редактора (его строит второй скрипт) убирается при любой смене файла */
+function dropEditorScreen(){
+  var ed = $('#edScreen');
+  if(!ed || ed.hidden) return;
+  ed.hidden = true;
+  if(history.state && history.state.imgMetaEditor) history.replaceState(null, '');
+}
 async function handleFiles(list){
   var files = Array.prototype.slice.call(list || []).filter(Boolean);
   if(!files.length) return;
@@ -5184,6 +5770,7 @@ async function handleFiles(list){
   var dirty = batchDirty() || (window.MetaExtra && window.MetaExtra.isDirty());
   if(dirty && !confirm('Есть несохранённые изменения метаданных. Открыть другие файлы и потерять их?')) return;
   busy = true;
+  dropEditorScreen();
   $('#errbar').hidden = true;
   dropWrap.hidden = true;
   $('#layout').hidden = true;
@@ -5479,6 +6066,7 @@ function showResult(info){
     } else if(!info.isImage && !info.ai.length){
       var nc = sec('sec-card', 'Карточка персонажа');
       nc.appendChild(el('div', {class: 'warnbox', text: 'Данные карточки персонажа (ccv3 / chara / JSON / YAML) в этом файле не найдены. Ниже показана вся остальная информация о файле.'}));
+      foldablePanel(nc);
       topBox.appendChild(nc);
     }
     [renderGen(info), info.isImage ? renderOrigin(info) : null, renderClean(info)].forEach(function(x){ if(x) topBox.appendChild(x); });
@@ -5506,6 +6094,7 @@ function showResult(info){
 async function handleFile(file){
   if(!file || busy) return;
   busy = true;
+  dropEditorScreen();
   $('#errbar').hidden = true;
   dropWrap.hidden = true;
   $('#layout').hidden = true;
@@ -5528,6 +6117,7 @@ async function handleFile(file){
 }
 
 function resetUI(){
+  dropEditorScreen();
   revokeOldUrls();
   batch = null;
   $('#layout').hidden = true;
@@ -5549,6 +6139,7 @@ searchInput.addEventListener('input', function(){
     var q = searchInput.value.trim().toLowerCase();
     var blks = out.querySelectorAll('.blk[data-searchable]');
     var found = 0;
+    Array.prototype.forEach.call(out.querySelectorAll('.peek'), function(x){ x.classList.remove('peek'); });
     for(var i = 0; i < blks.length; i++){
       var b = blks[i];
       if(!q){
@@ -5558,6 +6149,9 @@ searchInput.addEventListener('input', function(){
         found++;
         b.style.outline = '2px solid var(--warn)';
         b.style.opacity = '1';
+        b.classList.add('peek');
+        var host = b.closest('.panel.folded');
+        if(host) host.classList.add('peek');
       } else {
         b.style.outline = '';
         b.style.opacity = '0.32';
@@ -5607,6 +6201,7 @@ $('#btnToggle').addEventListener('click', function(e){
     dets[i].open = allOpen;
     if(allOpen && dets[i]._build) dets[i]._build();
   }
+  Array.prototype.forEach.call(out.querySelectorAll('.fold'), function(b){ setFold(b.closest('.blk, .panel'), !allOpen); });
   e.currentTarget.textContent = allOpen ? 'Свернуть всё' : 'Развернуть всё';
 });
 
@@ -5721,12 +6316,31 @@ var CSS = `
 .ed-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 @media(max-width:760px){.ed-grid{grid-template-columns:1fr}}
 .ed-f{margin-bottom:12px}
-.ed-f>label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600;margin-bottom:4px}
-.ed-f>label code{color:var(--mut);font-weight:400;font-size:12px;margin-left:4px}
+.ed-lb{display:flex;align-items:center;gap:8px;margin-bottom:4px;min-width:0}
+.ed-lb>label{font-weight:600;min-width:0;word-break:break-word}
+.ed-lb code{color:var(--mut);font-weight:400;font-size:12px;margin-left:6px}
+.ed-tok{font-size:12px;white-space:nowrap}
+.ed-pv{display:none;flex:1 1 0;min-width:0;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.folded>.ed-lb>.ed-pv,.folded>.bh>.ed-pv{display:block}
+.folded>.ed-lb>.sp,.folded>.bh>.sp{display:none}
+.ed-f.folded{margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--bd)}
+.ed-f.folded>.ed-lb{margin-bottom:0}
+.ed-f.folded>:not(.ed-lb){display:none}
+.ed-item{margin-bottom:8px}
+.ed-item>.bh{flex-wrap:nowrap}
+.ed-item>.bh>.bt{flex:none;min-width:0;max-width:45%;word-break:break-all}
+.ed-item.folded>.bh{border-bottom:0}
+.ed-item.folded>.ed-body{display:none}
+.ed-body{padding:8px}
+.ed-group>h2{margin-bottom:12px}
+.ed-name{margin:8px 0 6px;font-weight:600;font-size:13px;word-break:break-all}
+#edScreen aside .row{margin-top:8px}
+@media(max-width:600px){.folded>.ed-lb{flex-wrap:wrap}.folded>.ed-lb>label{flex:1}.folded>.ed-lb>.ed-pv{order:1;flex-basis:100%}}
+#edScreen .pv-mini{max-height:180px;cursor:default}
+@media(max-width:960px){#edScreen .pv-mini{display:none}#edScreen .nav{display:flex;flex-wrap:wrap}}
 .ed-in{width:100%;background:var(--code);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font:inherit;outline:none;resize:vertical}
 .ed-in:focus{border-color:var(--ac)}
 textarea.ed-in.mono,.ed-in.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
-.ed-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
 .dz{border:2px dashed var(--bd2);border-radius:12px;padding:14px;background:var(--panel2);transition:.15s}
 .dz.over{border-color:var(--ac);background:#1c2540}
 .ed-save{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
@@ -6185,7 +6799,7 @@ function ensureState(info){
     if(/^(chara|ccv3)$/i.test(t.key) || t.key.indexOf('chara-ext-asset_') === 0) return;
     extras.push({key: t.key, value: t.value, src: t.src, off: t.off, changed: false, deleted: false});
   });
-  info._ed = {work: work, dirtyCard: false, dirtyExtra: false, extras: extras, opts: {v3: true, v2: true}, statusEl: null};
+  info._ed = {work: work, dirtyCard: false, dirtyExtra: false, extras: extras, opts: {v3: true, v2: true}, statusEl: null, folded: {}};
   return info._ed;
 }
 function dlLabel(info){
@@ -6196,44 +6810,89 @@ function dlLabel(info){
 function refresh(info){
   var st = info._ed; if(!st) return;
   var dirty = st.dirtyCard || st.dirtyExtra;
-  if(st.statusEl){ st.statusEl.className = 'badge' + (dirty ? ' warn' : ''); st.statusEl.textContent = dirty ? 'есть изменения' : 'без изменений'; }
+  [st.statusEl, st.sideStatusEl].forEach(function(x){
+    if(x){ x.className = 'badge' + (dirty ? ' warn' : ''); x.textContent = dirty ? 'есть изменения' : 'без изменений'; }
+  });
   (info._dlBtns || []).forEach(function(b){ b.textContent = dlLabel(info); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-dirtynote]'), function(x){ x.hidden = !dirty; });
 }
 function touchCard(info){ info._ed.dirtyCard = true; refresh(info); }
 function touchExtra(info){ info._ed.dirtyExtra = true; refresh(info); }
 
+/* ---------- сворачивание групп и полей редактора ---------- */
+var edSeq = 0;
+/* сворачиваемый элемент редактора; состояние переживает перерисовку формы */
+function edFoldable(st, box, head, id, def){
+  box.setAttribute('data-fold', id);
+  if(head.tagName === 'H2') headFold(head, box); else head.appendChild(foldBtn(box));
+  head.lastChild.addEventListener('click', function(){ st.folded[id] = box.classList.contains('folded'); });
+  if(id in st.folded ? st.folded[id] : def) setFold(box, true);
+  return box;
+}
+function edFoldAll(info, root, on){
+  Array.prototype.forEach.call(root.querySelectorAll('[data-fold]'), function(x){
+    setFold(x, on);
+    info._ed.folded[x.getAttribute('data-fold')] = on;
+  });
+}
+function edPreview(v){ return shortText(v, 140) || '(пусто)'; }
+function edGroup(info, box, id, title, def){
+  var h = el('h2', null, el('span', {text: title}));
+  var s = el('section', {class: 'panel ed-group', id: 'edg-' + id}, h);
+  box.appendChild(s);
+  return edFoldable(info._ed, s, h, 'g:' + id, def);
+}
+/* поле: подпись, ключ и шеврон; в свёрнутом виде рядом — начало значения */
+function edField(info, key, label, inp, extra){
+  var pv = el('span', {class: 'ed-pv'});
+  var upd = function(){ pv.textContent = edPreview(inp.value); };
+  inp.id = 'edf-' + (++edSeq);
+  inp.addEventListener('input', upd);
+  upd();
+  var head = el('div', {class: 'ed-lb'}, el('label', {for: inp.id}, el('span', {text: label}), el('code', {text: key})), pv, el('span', {class: 'sp'}), extra || null);
+  return edFoldable(info._ed, el('div', {class: 'ed-f'}, head, inp), head, 'f:' + key);
+}
+
 function field(info, d, key, label, type, rows){
-  var f = el('div', {class: 'ed-f'});
-  var tok = el('span', {class: 'mut', style: 'font-weight:400;font-size:12px'});
-  f.appendChild(el('label', null, el('span', null, label, el('code', {text: key})), type === 'ta' ? tok : null));
+  var tok = el('span', {class: 'mut ed-tok'});
   var inp = type === 'ta' ? el('textarea', {class: 'ed-in', rows: rows || 4, spellcheck: 'false'}) : el('input', {class: 'ed-in', type: 'text'});
   var v = d[key];
   inp.value = (v === undefined || v === null) ? '' : String(v);
   function upd(){ if(type === 'ta') tok.textContent = inp.value.length + ' симв · ≈' + estTokens(inp.value) + ' ток.'; }
   inp.addEventListener('input', function(){ d[key] = inp.value; upd(); touchCard(info); });
   upd();
-  f.appendChild(inp);
-  return f;
+  return edField(info, key, label, inp, type === 'ta' ? tok : null);
 }
 function listEd(info, d, key, label){
-  var wrap = el('div', {class: 'ed-f'}), list = el('div');
-  wrap.appendChild(el('label', null, el('span', null, label, el('code', {text: key}))));
+  var st = info._ed, list = el('div'), count = el('span', {class: 'badge'});
+  var head = el('div', {class: 'ed-lb'}, el('label', null, el('span', {text: label}), el('code', {text: key})), count, el('span', {class: 'sp'}));
+  var wrap = el('div', {class: 'ed-f'}, head, el('div', null, list,
+    btn('＋ Добавить', function(){ if(!Array.isArray(d[key])) d[key] = []; d[key].push(''); touchCard(info); draw(); }, 'sm')));
   function draw(){
     list.innerHTML = '';
     var arr = Array.isArray(d[key]) ? d[key] : [];
+    count.textContent = String(arr.length);
     arr.forEach(function(v, i){
+      var id = 'l:' + key + '#';
       var ta = el('textarea', {class: 'ed-in', rows: 4, spellcheck: 'false'});
+      var pv = el('span', {class: 'ed-pv'});
       ta.value = String(v);
-      ta.addEventListener('input', function(){ d[key][i] = ta.value; touchCard(info); });
-      var del = btn('✕', function(){ d[key].splice(i, 1); touchCard(info); draw(); }, 'sm');
-      list.appendChild(el('div', {class: 'ed-row'}, el('div', {style: 'flex:1;min-width:0'}, el('div', {class: 'mut', style: 'font-size:12px', text: '#' + (i + 1)}), ta), del));
+      pv.textContent = edPreview(ta.value);
+      ta.addEventListener('input', function(){ d[key][i] = ta.value; pv.textContent = edPreview(ta.value); touchCard(info); });
+      var del = btn('✕', function(){
+        d[key].splice(i, 1);
+        for(var j = i; j <= d[key].length; j++) st.folded[id + j] = st.folded[id + (j + 1)];
+        touchCard(info); draw();
+      }, 'sm');
+      del.title = 'Удалить';
+      var h = el('div', {class: 'bh'}, el('div', {class: 'bt', text: '#' + (i + 1)}), pv, el('span', {class: 'sp'}), del);
+      var item = el('div', {class: 'blk ed-item'}, h, el('div', {class: 'ed-body'}, ta));
+      list.appendChild(edFoldable(st, item, h, id + i));
     });
     if(!arr.length) list.appendChild(el('div', {class: 'mut', style: 'margin-bottom:6px', text: '(пусто)'}));
   }
-  wrap.appendChild(list);
-  wrap.appendChild(btn('＋ Добавить', function(){ if(!Array.isArray(d[key])) d[key] = []; d[key].push(''); touchCard(info); draw(); }, 'sm'));
   draw();
-  return wrap;
+  return edFoldable(st, wrap, head, 'f:' + key);
 }
 
 function bookArea(info, box, msg, isErr){
@@ -6260,11 +6919,11 @@ function bookArea(info, box, msg, isErr){
   var nameIn = el('input', {class: 'ed-in', type: 'text', placeholder: 'Название лорбука'});
   nameIn.value = book.name || '';
   nameIn.addEventListener('input', function(){ book.name = nameIn.value; touchCard(info); });
-  box.appendChild(el('div', {class: 'ed-f'}, el('label', null, el('span', null, 'Название лорбука', el('code', {text: 'character_book.name'}))), nameIn));
+  box.appendChild(edField(info, 'character_book.name', 'Название лорбука', nameIn));
 
   var ta = el('textarea', {class: 'ed-in mono', rows: 6, spellcheck: 'false', placeholder: 'Вставьте сюда JSON-код лорбука (SillyTavern World Info, character_book, Chub, RisuAI, Agnai, NovelAI) — он применится автоматически при вставке…'});
   var fin = el('input', {type: 'file', accept: '.json,.txt,application/json', style: 'display:none'});
-  var mode = el('select', {class: 'ed-in', style: 'width:auto'}, el('option', {value: 'replace', text: 'Заменить текущий лорбук'}), el('option', {value: 'merge', text: 'Добавить записи к существующим'}));
+  var mode = el('select', {class: 'ed-in', style: 'width:auto;max-width:100%'}, el('option', {value: 'replace', text: 'Заменить текущий лорбук'}), el('option', {value: 'merge', text: 'Добавить записи к существующим'}));
   var msgEl = el('div', {style: 'margin-top:8px;font-size:13px'});
   if(msg) { msgEl.className = isErr ? 'bad' : 'good'; msgEl.textContent = (isErr ? '✗ ' : '✓ ') + msg; }
 
@@ -6323,31 +6982,29 @@ function bookArea(info, box, msg, isErr){
 
 function cardForm(info, box){
   var st = info._ed, d = st.work.data;
-  box.appendChild(el('h3', {text: 'Основные поля'}));
+  var main = edGroup(info, box, 'main', 'Основные поля');
   var g = el('div', {class: 'ed-grid'});
   g.append(field(info, d, 'name', 'Имя', 'input'), field(info, d, 'nickname', 'Псевдоним (V3)', 'input'),
            field(info, d, 'creator', 'Создатель', 'input'), field(info, d, 'character_version', 'Версия персонажа', 'input'));
-  box.appendChild(g);
-  box.appendChild(field(info, d, 'description', 'Описание', 'ta', 8));
-  box.appendChild(field(info, d, 'personality', 'Личность', 'ta', 4));
-  box.appendChild(field(info, d, 'scenario', 'Сценарий', 'ta', 4));
-  box.appendChild(field(info, d, 'first_mes', 'Первое сообщение', 'ta', 7));
-  box.appendChild(field(info, d, 'mes_example', 'Примеры диалогов', 'ta', 7));
-  box.appendChild(el('h3', {text: 'Приветствия'}));
-  box.appendChild(listEd(info, d, 'alternate_greetings', 'Альтернативные приветствия'));
-  box.appendChild(listEd(info, d, 'group_only_greetings', 'Групповые приветствия (V3)'));
-  box.appendChild(el('h3', {text: 'Промпты и заметки'}));
-  box.appendChild(field(info, d, 'system_prompt', 'Системный промпт', 'ta', 4));
-  box.appendChild(field(info, d, 'post_history_instructions', 'Инструкции после истории', 'ta', 4));
-  box.appendChild(field(info, d, 'creator_notes', 'Заметки автора', 'ta', 5));
+  main.appendChild(g);
+  main.appendChild(field(info, d, 'description', 'Описание', 'ta', 8));
+  main.appendChild(field(info, d, 'personality', 'Личность', 'ta', 4));
+  main.appendChild(field(info, d, 'scenario', 'Сценарий', 'ta', 4));
+  main.appendChild(field(info, d, 'first_mes', 'Первое сообщение', 'ta', 7));
+  main.appendChild(field(info, d, 'mes_example', 'Примеры диалогов', 'ta', 7));
+  var greet = edGroup(info, box, 'greet', 'Приветствия');
+  greet.appendChild(listEd(info, d, 'alternate_greetings', 'Альтернативные приветствия'));
+  greet.appendChild(listEd(info, d, 'group_only_greetings', 'Групповые приветствия (V3)'));
+  var pr = edGroup(info, box, 'prompts', 'Промпты и заметки');
+  pr.appendChild(field(info, d, 'system_prompt', 'Системный промпт', 'ta', 4));
+  pr.appendChild(field(info, d, 'post_history_instructions', 'Инструкции после истории', 'ta', 4));
+  pr.appendChild(field(info, d, 'creator_notes', 'Заметки автора', 'ta', 5));
 
-  box.appendChild(el('h3', {text: 'Теги и источники'}));
-  var tagF = el('div', {class: 'ed-f'}, el('label', null, el('span', null, 'Теги (через запятую)', el('code', {text: 'tags'}))));
+  var tags = edGroup(info, box, 'tags', 'Теги и источники');
   var tagIn = el('input', {class: 'ed-in', type: 'text'});
   tagIn.value = (Array.isArray(d.tags) ? d.tags : []).join(', ');
   tagIn.addEventListener('input', function(){ d.tags = listify(tagIn.value); touchCard(info); });
-  tagF.appendChild(tagIn); box.appendChild(tagF);
-  var srcF = el('div', {class: 'ed-f'}, el('label', null, el('span', null, 'Источники (по одному в строке, V3)', el('code', {text: 'source'}))));
+  tags.appendChild(edField(info, 'tags', 'Теги (через запятую)', tagIn));
   var srcIn = el('textarea', {class: 'ed-in mono', rows: 2, spellcheck: 'false'});
   srcIn.value = Array.isArray(d.source) ? d.source.join('\n') : (d.source ? String(d.source) : '');
   srcIn.addEventListener('input', function(){
@@ -6355,14 +7012,14 @@ function cardForm(info, box){
     if(arr.length) d.source = arr; else delete d.source;
     touchCard(info);
   });
-  srcF.appendChild(srcIn); box.appendChild(srcF);
+  tags.appendChild(edField(info, 'source', 'Источники (по одному в строке, V3)', srcIn));
 
-  box.appendChild(el('h3', {text: 'Лорбук (character_book)'}));
+  var bookG = edGroup(info, box, 'book', 'Лорбук (character_book)');
   var bookBox = el('div');
-  box.appendChild(bookBox);
+  bookG.appendChild(bookBox);
   bookArea(info, bookBox);
 
-  box.appendChild(el('h3', {text: 'Расширения (extensions, JSON)'}));
+  var exG = edGroup(info, box, 'ext', 'Расширения (extensions, JSON)', true);
   var exTa = el('textarea', {class: 'ed-in mono', rows: 8, spellcheck: 'false'});
   exTa.value = JSON.stringify(d.extensions || {}, null, 2);
   var exSt = el('div', {style: 'font-size:12px;margin-top:4px', class: 'mut', text: 'Данные приложений (SillyTavern, Chub, Risu…). Правьте осторожно.'});
@@ -6373,14 +7030,14 @@ function cardForm(info, box){
       d.extensions = pv; exSt.className = 'good'; exSt.textContent = '✓ JSON корректен'; touchCard(info);
     }catch(e){ exSt.className = 'bad'; exSt.textContent = '✗ ' + e.message + ' (применено последнее корректное значение)'; }
   });
-  box.appendChild(exTa); box.appendChild(exSt);
+  exG.append(exTa, exSt);
 
-  box.appendChild(el('h3', {text: 'Весь JSON карточки (для продвинутых)'}));
-  var rawTa = el('textarea', {class: 'ed-in mono', rows: 10, spellcheck: 'false'});
+  var rawG = edGroup(info, box, 'raw', 'Весь JSON карточки (для продвинутых)', true);
+  var rawTa = el('textarea', {class: 'ed-in mono', rows: 14, spellcheck: 'false'});
   rawTa.value = JSON.stringify(st.work, null, 2);
   var rawSt = el('div', {style: 'font-size:12px;margin-top:4px', class: 'mut', text: 'Здесь можно отредактировать вообще любое поле. «Применить JSON» заменит все поля формы.'});
-  box.appendChild(rawTa);
-  box.appendChild(el('div', {class: 'row', style: 'margin-top:6px'},
+  rawG.appendChild(rawTa);
+  rawG.appendChild(el('div', {class: 'row', style: 'margin-top:6px'},
     btn('↻ Обновить из формы', function(){ rawTa.value = JSON.stringify(st.work, null, 2); rawSt.className = 'mut'; rawSt.textContent = 'Обновлено.'; }, 'sm'),
     btn('Применить JSON', function(){
       try{
@@ -6391,14 +7048,14 @@ function cardForm(info, box){
       }catch(e){ rawSt.className = 'bad'; rawSt.textContent = '✗ ' + e.message; }
     }, 'sm primary')
   ));
-  box.appendChild(rawSt);
+  rawG.appendChild(rawSt);
 }
 
 function extrasForm(info, box){
   var st = info._ed;
-  box.appendChild(el('h3', {text: 'Прочие текстовые метаданные (PNG tEXt / zTXt / iTXt)'}));
+  var g = edGroup(info, box, 'extras', 'Прочие текстовые метаданные (PNG tEXt / zTXt / iTXt)');
   if(info.format !== 'PNG'){
-    box.appendChild(el('div', {class: 'mut', text: 'Редактирование отдельных текстовых полей доступно только для PNG. Для этого формата доступна запись карточки.'}));
+    g.appendChild(el('div', {class: 'mut', text: 'Редактирование отдельных текстовых полей доступно только для PNG. Для этого формата доступна запись карточки.'}));
     return;
   }
   var list = el('div');
@@ -6407,31 +7064,34 @@ function extrasForm(info, box){
     if(!st.extras.length) list.appendChild(el('div', {class: 'mut', style: 'margin-bottom:8px', text: 'Других текстовых полей в файле нет. Можно добавить своё.'}));
     st.extras.forEach(function(e, idx){
       var ta = el('textarea', {class: 'ed-in mono', rows: 3, spellcheck: 'false'});
+      var pv = el('span', {class: 'ed-pv'});
       ta.value = e.value || '';
-      ta.addEventListener('input', function(){ e.value = ta.value; e.changed = true; touchExtra(info); });
-      var row = el('div', {class: 'blk' + (e.deleted ? ' ex-del' : '')});
+      pv.textContent = edPreview(ta.value);
+      ta.addEventListener('input', function(){ e.value = ta.value; e.changed = true; pv.textContent = edPreview(ta.value); touchExtra(info); });
+      var row = el('div', {class: 'blk ed-item' + (e.deleted ? ' ex-del' : '')});
       var head = el('div', {class: 'bh'});
       if(e.isNew){
-        var ki = el('input', {class: 'ed-in', type: 'text', placeholder: 'Ключ (keyword), 1–79 символов', style: 'max-width:280px'});
+        if(!e.uid) e.uid = 'new' + (++edSeq);
+        var ki = el('input', {class: 'ed-in', type: 'text', placeholder: 'Ключ (keyword), 1–79 символов', style: 'max-width:280px;min-width:0'});
         ki.value = e.key || '';
         ki.addEventListener('input', function(){ e.key = ki.value; touchExtra(info); });
-        head.append(ki, el('span', {class: 'sp'}), badge('новое', 'ok'), btn('✕', function(){ st.extras.splice(idx, 1); touchExtra(info); draw(); }, 'sm'));
+        head.append(ki, badge('новое', 'ok'), pv, el('span', {class: 'sp'}), btn('✕', function(){ st.extras.splice(idx, 1); touchExtra(info); draw(); }, 'sm'));
       } else {
-        head.append(el('div', {class: 'bt'}, el('code', {style: 'color:var(--tx);font-size:13px', text: e.key})), badge(e.src, 'pur'),
+        head.append(el('div', {class: 'bt'}, el('code', {style: 'color:var(--tx);font-size:13px', text: e.key})), badge(e.src, 'pur'), pv, el('span', {class: 'sp'}),
           btn(e.deleted ? '↩ Вернуть' : '🗑 Удалить', function(){ e.deleted = !e.deleted; touchExtra(info); draw(); }, 'sm'));
       }
-      row.append(head, el('div', {style: 'padding:8px'}, ta));
-      list.appendChild(row);
+      row.append(head, el('div', {class: 'ed-body'}, ta));
+      list.appendChild(edFoldable(st, row, head, 'x:' + (e.isNew ? e.uid : e.off)));
     });
   }
-  box.appendChild(list);
-  box.appendChild(btn('＋ Добавить текстовое поле', function(){ st.extras.push({key: '', value: '', isNew: true}); touchExtra(info); draw(); }, 'sm'));
+  g.appendChild(list);
+  g.appendChild(btn('＋ Добавить текстовое поле', function(){ st.extras.push({key: '', value: '', isNew: true}); touchExtra(info); draw(); }, 'sm'));
   draw();
 }
 
 function saveForm(info, box){
   var st = info._ed;
-  box.appendChild(el('h3', {text: 'Сохранение'}));
+  var g = edGroup(info, box, 'save', 'Сохранение');
   var fmt = info.format;
   if(st.work){
     var opt = el('div', {class: 'row', style: 'margin-bottom:8px'});
@@ -6443,12 +7103,12 @@ function saveForm(info, box){
     if(fmt === 'PNG') opt.append(el('span', {class: 'mut', text: 'Записать в PNG:'}), chk('ccv3 (V3)', 'v3'), chk('chara (V2)', 'v2'), el('span', {class: 'mut', style: 'font-size:12px', text: '(SillyTavern пишет оба блока; при чтении приоритет у ccv3)'}));
     else if(isImageFmt(fmt)) opt.append(el('span', {class: 'mut', text: 'Версия карточки для записи:'}), chk('V3', 'v3'), chk('V2', 'v2'), el('span', {class: 'mut', style: 'font-size:12px', text: '(если отмечены обе — используется V3)'}));
     else opt.append(el('span', {class: 'mut', text: 'Версия JSON:'}), chk('V3', 'v3'), chk('V2', 'v2'), el('span', {class: 'mut', style: 'font-size:12px', text: '(если отмечены обе — V3)'}));
-    box.appendChild(opt);
+    g.appendChild(opt);
   }
-  if(fmt === 'JPEG') box.appendChild(el('div', {class: 'warnbox', text: 'JPEG не имеет стандартного места для карточки персонажа: данные записываются в сегмент COM (base64, до 64 КБ). Эту карточку прочитает img_META, но SillyTavern — нет. Для SillyTavern используйте «Конвертировать в PNG».'}));
-  if(fmt === 'WebP') box.appendChild(el('div', {class: 'warnbox', text: 'WebP не имеет стандартного места для карточки персонажа: данные записываются в нестандартный RIFF-блок «CHAR». Эту карточку прочитает img_META, но SillyTavern — нет. Для SillyTavern используйте «Конвертировать в PNG».'}));
-  if(fmt === 'GIF') box.appendChild(el('div', {class: 'warnbox', text: 'GIF: карточка записывается в блок «Comment» (base64). Для SillyTavern используйте «Конвертировать в PNG».'}));
-  if(!isImageFmt(fmt) && fmt !== 'JSON' && !/^Текстовый/.test(fmt)) box.appendChild(el('div', {class: 'warnbox', text: 'Для формата «' + fmt + '» перезапись файла не поддерживается — доступно скачивание JSON карточки.'}));
+  if(fmt === 'JPEG') g.appendChild(el('div', {class: 'warnbox', text: 'JPEG не имеет стандартного места для карточки персонажа: данные записываются в сегмент COM (base64, до 64 КБ). Эту карточку прочитает img_META, но SillyTavern — нет. Для SillyTavern используйте «Конвертировать в PNG».'}));
+  if(fmt === 'WebP') g.appendChild(el('div', {class: 'warnbox', text: 'WebP не имеет стандартного места для карточки персонажа: данные записываются в нестандартный RIFF-блок «CHAR». Эту карточку прочитает img_META, но SillyTavern — нет. Для SillyTavern используйте «Конвертировать в PNG».'}));
+  if(fmt === 'GIF') g.appendChild(el('div', {class: 'warnbox', text: 'GIF: карточка записывается в блок «Comment» (base64). Для SillyTavern используйте «Конвертировать в PNG».'}));
+  if(!isImageFmt(fmt) && fmt !== 'JSON' && !/^Текстовый/.test(fmt)) g.appendChild(el('div', {class: 'warnbox', text: 'Для формата «' + fmt + '» перезапись файла не поддерживается — доступно скачивание JSON карточки.'}));
 
   var bar = el('div', {class: 'ed-save'});
   var mainDl = btn(dlLabel(info), function(){ doDownload(info, false); }, 'primary');
@@ -6469,9 +7129,9 @@ function saveForm(info, box){
     if(info._origCands){ info.cands = info._origCands; info._origCands = null; }
     info._ed = null; info._edSec = null; info._dlBtns = []; info._edOpen = true;
     showResult(info);
-    var s = document.getElementById('sec-editor'); if(s) s.scrollIntoView();
   }));
-  box.appendChild(bar);
+  bar.appendChild(btn('← К просмотру', closeEditor));
+  g.appendChild(bar);
 }
 
 function applyView(info){
@@ -6480,31 +7140,35 @@ function applyView(info){
   var cards = cardsOf(st.work);
   if(!info._origCands) info._origCands = info.cands;
   info.cands = [{src: 'Редактор', key: 'edited', json: (st.opts.v3 || !st.opts.v2) ? cards.v3 : cards.v2, steps: [], raw: null, type: 'card'}];
-  info._edOpen = true;
+  hideEditor(true);
   showResult(info);
-  var s = document.getElementById('sec-editor'); if(s) s.scrollIntoView();
+  closeEditor(function(){ var s = document.getElementById('sec-main'); if(s) s.scrollIntoView(); });
 }
 
 function buildEditor(info){
   var st = ensureState(info);
-  var s = sec('sec-editor', '✏️ Редактор метаданных');
+  var wrap = el('div', {id: 'sec-editor'});
   var status = el('span', {class: 'badge', text: 'без изменений'});
-  s.firstChild.appendChild(status);
+  wrap.appendChild(el('section', {class: 'panel'}, el('h2', null, el('span', {text: '✏️ Редактор метаданных'}), status),
+    el('div', {class: 'infobox', html: 'Все правки делаются в <b>копии</b> данных в памяти — исходный файл не изменяется. Нажмите «Скачать», чтобы получить файл в том же формате с новыми метаданными. Картинка (пиксели) остаётся нетронутой.'})));
   st.statusEl = status;
-  s.appendChild(el('div', {class: 'infobox', html: 'Все правки делаются в <b>копии</b> данных в памяти — исходный файл не изменяется. Нажмите «Скачать», чтобы получить файл в том же формате с новыми метаданными. Картинка (пиксели) остаётся нетронутой.'}));
   var box = el('div');
-  s.appendChild(box);
-  info._edRender = function(){ box.innerHTML = ''; renderForm(info, box); };
+  wrap.appendChild(box);
+  info._edRender = function(){
+    box.innerHTML = '';
+    renderForm(info, box);
+    if(edScreen && edMain.contains(wrap)) drawEdSide(info);
+  };
   info._edRender();
-  s.hidden = !info._edOpen;
   refresh(info);
-  return s;
+  return wrap;
 }
 function renderForm(info, box){
   var st = info._ed;
   if(!st.work){
-    box.appendChild(el('div', {class: 'infobox', text: 'В файле не найдено карточки персонажа. Можно создать новую карточку и встроить её в изображение.'}));
-    box.appendChild(btn('➕ Создать пустую карточку', function(){ st.work = newWork(); touchCard(info); info._edRender(); }, 'primary'));
+    var g = edGroup(info, box, 'new', 'Карточка персонажа');
+    g.appendChild(el('div', {class: 'infobox', text: 'В файле не найдено карточки персонажа. Можно создать новую карточку и встроить её в изображение.'}));
+    g.appendChild(btn('➕ Создать пустую карточку', function(){ st.work = newWork(); touchCard(info); info._edRender(); }, 'primary'));
   } else cardForm(info, box);
   extrasForm(info, box);
   saveForm(info, box);
@@ -6513,13 +7177,93 @@ function editorSection(info){
   if(!info._edSec) info._edSec = buildEditor(info);
   return info._edSec;
 }
-function toggleEditor(info){
-  var s = editorSection(info);
-  s.hidden = !s.hidden;
-  info._edOpen = !s.hidden;
-  buildNav();
-  if(!s.hidden) s.scrollIntoView({behavior: 'smooth', block: 'start'});
+
+/* ---------- экран редактора: отдельный от просмотра ---------- */
+var edScreen = null, edSide = null, edMain = null, edReturnY = 0;
+function inEditorEntry(){ return !!(history.state && history.state.imgMetaEditor); }
+function jumpTo(y){ window.scrollTo({top: y, behavior: 'instant'}); }
+function drawEdSide(info){
+  var st = info._ed;
+  if(st.sideDl) info._dlBtns = info._dlBtns.filter(function(b){ return b !== st.sideDl; });
+  edSide.innerHTML = '';
+  var card = el('div', {class: 'side-card'});
+  if(info.preview && info.preview.url) card.appendChild(previewImg(info, 'pv-mini'));
+  card.appendChild(el('div', {class: 'ed-name', text: info.file.name}));
+  st.sideStatusEl = el('span', {class: 'badge'});
+  card.appendChild(st.sideStatusEl);
+  st.sideDl = btn(dlLabel(info), function(){ doDownload(info, false); }, 'primary sm');
+  info._dlBtns.push(st.sideDl);
+  card.appendChild(el('div', {class: 'row'}, btn('← К просмотру', closeEditor, 'sm'), st.sideDl));
+  card.appendChild(el('div', {class: 'row'},
+    btn('Свернуть всё', function(){ edFoldAll(info, edMain, true); }, 'sm'),
+    btn('Развернуть всё', function(){ edFoldAll(info, edMain, false); }, 'sm')));
+  var nav = el('div', {class: 'side-card nav'});
+  Array.prototype.forEach.call(edMain.querySelectorAll('.ed-group'), function(g){
+    var a = el('a', {href: '#' + g.id, text: g.querySelector('h2 > span').textContent});
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      setFold(g, false);
+      st.folded[g.getAttribute('data-fold')] = false;
+      g.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+    nav.appendChild(a);
+  });
+  edSide.append(card, nav);
+  refresh(info);
 }
+function showEditor(info){
+  if(!edScreen){
+    edSide = el('aside');
+    edMain = el('main');
+    edScreen = el('div', {class: 'layout', id: 'edScreen'}, edSide, edMain);
+    edScreen.hidden = true;
+    document.getElementById('layout').after(edScreen);
+  }
+  var editor = editorSection(info);
+  if(edScreen.hidden) edReturnY = window.scrollY;
+  info._edOpen = true;
+  edMain.innerHTML = '';
+  edMain.appendChild(editor);
+  drawEdSide(info);
+  document.getElementById('layout').hidden = true;
+  edScreen.hidden = false;
+  searchWrap.hidden = true;
+  $('#btnToggle').hidden = true;
+  $('#btnReset').hidden = true;
+  jumpTo(0);
+}
+/* back = вернуться к просмотру того же файла (иначе экран просто убирается) */
+function hideEditor(back){
+  if(!edScreen || edScreen.hidden) return;
+  edScreen.hidden = true;
+  if(window.CURRENT_INFO) window.CURRENT_INFO._edOpen = false;
+  if(!back) return;
+  document.getElementById('layout').hidden = false;
+  searchWrap.hidden = false;
+  $('#btnToggle').hidden = false;
+  $('#btnReset').hidden = false;
+  jumpTo(edReturnY);
+}
+function openEditor(info){
+  /* отдельная запись в истории — чтобы кнопка «Назад» в браузере вела к просмотру */
+  if(!inEditorEntry()) try{ history.pushState({imgMetaEditor: true}, ''); }catch(e){}
+  showEditor(info);
+}
+function closeEditor(after){
+  hideEditor(true);
+  if(typeof after !== 'function') after = null;
+  if(!inEditorEntry()){ if(after) after(); return; }
+  /* переходя «назад», браузер сам восстанавливает прокрутку — поэтому after выполняется после этого */
+  if(after) window.addEventListener('popstate', function(){ setTimeout(after, 0); }, {once: true});
+  history.back();
+}
+if(inEditorEntry()) history.replaceState(null, ''); /* запись осталась после перезагрузки страницы */
+window.addEventListener('popstate', function(e){
+  var info = window.CURRENT_INFO;
+  if(!(e.state && e.state.imgMetaEditor)) hideEditor(true);
+  else if(info && canEdit(info) && !document.getElementById('layout').hidden && document.getElementById('sec-hero')) showEditor(info);
+  else history.replaceState(null, ''); /* «вперёд», когда редактировать уже нечего */
+});
 
 /* ====================================================================
    ИНТЕГРАЦИЯ С ОСНОВНЫМ СКРИПТОМ (обёртки)
@@ -6574,19 +7318,10 @@ showResult = function(info){
   if(sc){
     var b1 = btn(dlLabel(info), function(){ doDownload(info, false); }, 'primary sm');
     info._dlBtns.push(b1);
-    sc.appendChild(el('div', {class: 'row', style: 'margin-top:10px'}, b1, canEdit(info) ? btn('✏️ Править', function(){ toggleEditor(info); }, 'sm') : null,
-      info.isImage ? el('a', {class: 'btn sm', href: '#sec-clean', text: '🧹 Очистить'}) : null));
+    sc.appendChild(el('div', {class: 'row', style: 'margin-top:10px'}, b1, canEdit(info) ? btn('✏️ Править', function(){ openEditor(info); }, 'sm') : null));
   }
-};
-var _buildNav = buildNav;
-buildNav = function(){
-  _buildNav();
-  var nav = document.querySelector('#side .nav');
-  if(!nav) return;
-  Array.prototype.slice.call(nav.querySelectorAll('a')).forEach(function(a){
-    var t = document.getElementById((a.getAttribute('href') || '').slice(1));
-    if(t && t.hidden) a.remove();
-  });
+  /* после сброса правок или смены вкладки редактор остаётся открытым */
+  if(info._edOpen && canEdit(info)) showEditor(info); else hideEditor(false);
 };
 var _renderHero = renderHero;
 renderHero = function(info, cand, onTab){
@@ -6596,13 +7331,10 @@ renderHero = function(info, cand, onTab){
     var dl = btn(dlLabel(info), function(){ doDownload(info, false); }, 'primary sm');
     info._dlBtns = info._dlBtns || [];
     info._dlBtns.push(dl);
-    if(canEdit(info)) acts.insertBefore(btn('✏️ Редактировать', function(){ toggleEditor(info); }, 'sm'), acts.firstChild);
+    if(canEdit(info)) acts.insertBefore(btn('✏️ Редактировать', function(){ openEditor(info); }, 'sm'), acts.firstChild);
     acts.insertBefore(dl, acts.firstChild);
   }
-  var f = document.createDocumentFragment();
-  f.appendChild(s);
-  if(canEdit(info)) f.appendChild(editorSection(info));
-  return f;
+  return s;
 };
 var _renderImageInfo = renderImageInfo;
 renderImageInfo = function(info){
