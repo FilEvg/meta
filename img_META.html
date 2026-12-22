@@ -5758,7 +5758,7 @@ function batchDirty(){
 /* экран редактора (его строит второй скрипт) убирается при любой смене файла */
 function dropEditorScreen(){
   var ed = $('#edScreen');
-  if(!ed || ed.hidden) return;
+  if(!ed) return;
   ed.hidden = true;
   if(history.state && history.state.imgMetaEditor) history.replaceState(null, '');
 }
@@ -7503,8 +7503,10 @@ async function loadFromURL(raw){
   if(isDirty() && !confirm('Есть несохранённые изменения метаданных. Загрузить другой файл и потерять их?')) return;
   urlBusy = true;
   var layout = document.getElementById('layout'), dw = document.getElementById('dropWrap'), ld = document.getElementById('loading');
-  var prevL = layout.hidden, prevD = dw.hidden;
+  var ed = document.getElementById('edScreen');
+  var prevL = layout.hidden, prevD = dw.hidden, prevE = !ed || ed.hidden;
   dw.hidden = true; layout.hidden = true; ld.hidden = false;
+  if(ed) ed.hidden = true;
   function say(m){ document.getElementById('loadingMsg').textContent = m; }
   try{
     say('Определение источника…');
@@ -7514,6 +7516,7 @@ async function loadFromURL(raw){
     await handleFile(file, {url: raw, note: r.note, confirmed: true});
   }catch(e){
     ld.hidden = true; layout.hidden = prevL; dw.hidden = prevD;
+    if(ed) ed.hidden = prevE;
     window.__showErr('Загрузка по ссылке: ' + (e && e.message ? e.message : e));
   }finally{ urlBusy = false; }
 }
