@@ -1,0 +1,4030 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>img_META — метаданные изображений и карточек персонажей</title>
+<style>
+:root{
+  --bg:#0d0f14;
+  --panel:#151922;
+  --panel2:#1b202c;
+  --panel3:#212736;
+  --bd:#2a3142;
+  --bd2:#384259;
+  --tx:#e8ecf5;
+  --mut:#8c96ad;
+  --ac:#7c9cff;
+  --ac2:#b38eff;
+  --ok:#4cc38a;
+  --warn:#f5b85a;
+  --err:#ff6b6b;
+  --code:#0a0c10;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:74px}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--tx);
+  font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  min-height:100vh;
+}
+button,input{font:inherit}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+a{color:var(--ac);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Top bar */
+.top{
+  position:sticky;top:0;z-index:60;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 20px;
+  background:rgba(13,15,20,.94);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--bd);
+}
+.brand{font-weight:700;font-size:17px;letter-spacing:-.2px;display:flex;align-items:center;gap:8px}
+.brand small{font-weight:400;color:var(--mut);font-size:12px}
+.sp{flex:1}
+.search-wrap{display:flex;align-items:center;gap:6px}
+.search-in{
+  background:var(--panel2);color:var(--tx);
+  border:1px solid var(--bd);border-radius:8px;
+  padding:5px 10px;width:210px;outline:none;transition:.15s;
+}
+.search-in:focus{border-color:var(--ac);width:260px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:var(--panel2);color:var(--tx);
+  border:1px solid var(--bd);border-radius:8px;
+  padding:6px 12px;cursor:pointer;transition:.15s;user-select:none;
+  line-height:1.3;
+}
+.btn:hover{border-color:var(--ac);color:#fff;background:var(--panel3)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--ac);color:#091022;border-color:var(--ac);font-weight:600}
+.btn.primary:hover{color:#000;background:#92adff;border-color:#92adff}
+.btn.sm{padding:3px 9px;font-size:12px;border-radius:6px}
+
+/* Drop screen */
+.drop-wrap{max-width:820px;margin:48px auto;padding:0 16px}
+.drop{
+  display:block;width:100%;padding:56px 28px;text-align:center;
+  border:2px dashed var(--bd2);border-radius:20px;
+  background:radial-gradient(circle at 50% 0%,rgba(124,156,255,.08),transparent 65%),var(--panel);
+  transition:.2s;cursor:pointer;box-shadow:var(--shadow);
+}
+.drop:hover,.drop.over{border-color:var(--ac);background:radial-gradient(circle at 50% 0%,rgba(124,156,255,.16),transparent 65%),#191e2b}
+.drop-icon{font-size:46px;line-height:1;margin-bottom:14px}
+.drop .h1{margin:0 0 8px;font-size:24px;font-weight:700}
+.drop .p{color:var(--mut);margin:6px auto;max-width:620px}
+.drop .fmts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.drop .go{margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* Drag overlay */
+#overlay{
+  position:fixed;inset:0;z-index:110;
+  background:rgba(13,17,28,.82);
+  border:4px dashed var(--ac);
+  display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;
+  font-size:26px;font-weight:700;color:#fff;
+  pointer-events:none;backdrop-filter:blur(4px);
+}
+#overlay.on{display:flex}
+#overlay small{font-size:14px;font-weight:400;color:var(--mut)}
+
+/* Error bar */
+#errbar{
+  position:fixed;left:16px;right:16px;bottom:16px;z-index:140;
+  background:#3a1618;border:1px solid #7a2c31;color:#ffd0d0;
+  border-radius:10px;padding:12px 16px;white-space:pre-wrap;word-break:break-word;
+  font-size:13px;box-shadow:var(--shadow);cursor:pointer;
+}
+
+/* Main layout */
+.layout{
+  display:grid;grid-template-columns:270px minmax(0,1fr);
+  gap:20px;max-width:1540px;margin:0 auto;padding:20px;
+}
+aside{
+  position:sticky;top:72px;align-self:start;
+  max-height:calc(100vh - 92px);overflow:auto;
+  display:flex;flex-direction:column;gap:12px;
+}
+@media(max-width:960px){
+  .layout{grid-template-columns:1fr;padding:14px}
+  aside{position:static;max-height:none}
+}
+.side-card{background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.pv-mini{
+  width:100%;border-radius:8px;
+  background:repeating-conic-gradient(#1b1f29 0% 25%,#13161e 0% 50%) 50%/14px 14px;
+  display:block;max-height:240px;object-fit:contain;cursor:zoom-in;
+  border:1px solid var(--bd);
+}
+.nav a{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:5px 8px;border-radius:6px;color:var(--mut);text-decoration:none;font-size:13px;
+}
+.nav a:hover{background:var(--panel2);color:var(--tx);text-decoration:none}
+
+/* Hero Preview Panel (top of main content) */
+.hero-grid{
+  display:grid;grid-template-columns:minmax(220px,340px) minmax(0,1fr);
+  gap:20px;align-items:start;
+}
+@media(max-width:760px){.hero-grid{grid-template-columns:1fr}}
+.hero-img-box{
+  position:relative;border-radius:12px;overflow:hidden;
+  border:1px solid var(--bd2);
+  background:repeating-conic-gradient(#1b1f29 0% 25%,#13161e 0% 50%) 50%/16px 16px;
+  display:flex;align-items:center;justify-content:center;
+  min-height:200px;cursor:zoom-in;
+}
+.hero-img{
+  display:block;width:100%;max-height:420px;object-fit:contain;
+}
+.hero-zoom-hint{
+  position:absolute;right:8px;bottom:8px;
+  background:rgba(10,12,18,.78);color:#dce4ff;
+  border:1px solid rgba(255,255,255,.15);border-radius:6px;
+  padding:2px 8px;font-size:11.5px;pointer-events:none;
+}
+.hero-title{font-size:26px;font-weight:700;margin:0 0 6px;line-height:1.25;word-break:break-word}
+.hero-sub{color:var(--mut);font-size:13px;margin-bottom:10px;word-break:break-all}
+.stat-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+  gap:8px;margin:12px 0;
+}
+.stat-box{
+  background:var(--panel2);border:1px solid var(--bd);border-radius:9px;padding:8px 10px;
+}
+.stat-box .sl{font-size:11.5px;color:var(--mut)}
+.stat-box .sv{font-size:15px;font-weight:600;margin-top:2px;word-break:break-word}
+
+/* Lightbox modal */
+#lightbox{
+  position:fixed;inset:0;z-index:160;
+  background:rgba(6,8,12,.92);backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:20px;
+}
+#lightbox.on{display:flex}
+#lightbox img{
+  max-width:94vw;max-height:84vh;object-fit:contain;border-radius:10px;
+  border:1px solid var(--bd2);
+  background:repeating-conic-gradient(#1b1f29 0% 25%,#13161e 0% 50%) 50%/16px 16px;
+  box-shadow:0 20px 60px rgba(0,0,0,.6);
+}
+#lightbox .lb-bar{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px}
+
+/* Panels & typography */
+.panel{
+  background:var(--panel);border:1px solid var(--bd);
+  border-radius:14px;padding:16px 18px;margin-bottom:18px;
+}
+.panel>h2{
+  margin:0 0 12px;font-size:17px;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+h3{margin:16px 0 8px;font-size:14px;color:var(--ac)}
+.mut{color:var(--mut)}
+.badge{
+  display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;
+  background:#232a3b;color:#cdd7f7;border:1px solid #354261;white-space:nowrap;
+}
+.badge.ok{background:#123020;border-color:#205e3c;color:#8ae3b5}
+.badge.warn{background:#3a2c12;border-color:#6e5320;color:#f5cf8a}
+.badge.err{background:#3b1719;border-color:#702a2e;color:#ffa8a8}
+.badge.pur{background:#292042;border-color:#4b3a7d;color:#d0bcff}
+.chip{
+  display:inline-block;padding:1px 9px;margin:2px 4px 2px 0;
+  border-radius:6px;background:#1f2638;border:1px solid #313c56;
+  font-size:12.5px;word-break:break-word;
+}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}
+.tab{
+  padding:6px 12px;border-radius:8px;border:1px solid var(--bd);
+  background:var(--panel2);color:var(--mut);cursor:pointer;transition:.15s;
+}
+.tab:hover{color:var(--tx);border-color:var(--bd2)}
+.tab.on{background:var(--ac);color:#091022;border-color:var(--ac);font-weight:600}
+
+/* Field blocks */
+.blk{
+  border:1px solid var(--bd);border-radius:10px;
+  margin:0 0 12px;background:var(--panel2);overflow:hidden;
+}
+.bh{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:7px 12px;background:rgba(33,39,54,.65);border-bottom:1px solid var(--bd);
+}
+.bt{font-weight:600;flex:1;min-width:140px}
+.bt code{color:var(--mut);font-weight:400;font-size:12px;margin-left:6px}
+.bs{color:var(--mut);font-size:12px}
+.bb{
+  padding:12px 14px;white-space:pre-wrap;word-break:break-word;
+  max-height:640px;overflow:auto;
+}
+.mac{color:var(--ac2);background:#251e3d;border-radius:4px;padding:0 3px;font-weight:500}
+.dec{color:#66d9ef;background:#162a33;border-radius:4px;padding:0 3px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+mark.hl{background:#f5b85a;color:#0b0d11;border-radius:3px;padding:0 2px}
+iframe.prev{width:100%;height:460px;border:0;background:#fff;display:block}
+
+/* Tables */
+table.kv{width:100%;border-collapse:collapse}
+table.kv td,table.kv th{padding:6px 10px;border-bottom:1px solid #232937;vertical-align:top;text-align:left}
+table.kv th{color:var(--mut);font-weight:500;width:230px;white-space:nowrap}
+table.kv tr:last-child td,table.kv tr:last-child th{border-bottom:0}
+@media(max-width:640px){table.kv th{width:140px;white-space:normal}}
+.tblwrap{overflow:auto;border:1px solid var(--bd);border-radius:8px}
+table.grid{width:100%;border-collapse:collapse;font-size:12.5px}
+table.grid th,table.grid td{padding:5px 9px;border-bottom:1px solid #232937;text-align:left;vertical-align:top}
+table.grid th{background:var(--panel2);color:var(--mut);position:sticky;top:0}
+
+/* Details & Trees */
+details.item{border:1px solid var(--bd);border-radius:10px;margin-bottom:10px;background:var(--panel2)}
+details.item>summary{
+  padding:8px 12px;cursor:pointer;display:flex;gap:8px;align-items:center;
+  flex-wrap:wrap;list-style:none;user-select:none;
+}
+details.item>summary::-webkit-details-marker{display:none}
+details.item>summary::before{content:"▸";color:var(--mut);transition:.15s;display:inline-block}
+details.item[open]>summary::before{transform:rotate(90deg)}
+details.item>.in{padding:8px 14px 14px;border-top:1px solid var(--bd)}
+
+pre.json,pre.raw{
+  background:var(--code);border:1px solid var(--bd);border-radius:8px;
+  padding:12px;margin:8px 0;overflow:auto;max-height:660px;
+  font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;
+}
+.jk{color:#9cc2ff}.js{color:#a5e3a1}.jn{color:#f5b27a}.jb{color:#d79bff}
+
+.tr{margin-left:2px}
+.tr>summary{cursor:pointer;color:#cbd5f7;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.tr>.ind{margin-left:14px;padding-left:10px;border-left:1px dashed #30384c}
+.lf{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;margin:2px 0;word-break:break-word}
+.lf .k{color:#9cc2ff}
+.lf .s{color:#a5e3a1;white-space:pre-wrap}
+.lf .n{color:#f5b27a}
+.lf .b{color:#d79bff}
+.lf .sv{
+  display:block;max-height:260px;overflow:auto;white-space:pre-wrap;
+  background:var(--code);border-radius:6px;padding:6px 8px;margin:2px 0 4px;color:#a5e3a1;
+}
+.thumb{
+  max-width:130px;max-height:130px;border-radius:6px;
+  border:1px solid var(--bd);display:block;margin:4px 0;cursor:zoom-in;
+  background:repeating-conic-gradient(#1b1f29 0% 25%,#13161e 0% 50%) 50%/10px 10px;
+}
+.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:10px}
+.asset-card{
+  background:var(--panel2);border:1px solid var(--bd);border-radius:10px;
+  padding:8px;display:flex;flex-direction:column;gap:6px;
+}
+.asset-card img{
+  width:100%;height:140px;object-fit:contain;border-radius:6px;cursor:zoom-in;
+  background:repeating-conic-gradient(#1b1f29 0% 25%,#13161e 0% 50%) 50%/12px 12px;
+}
+.warnbox{background:#3a2c12;border:1px solid #6e5320;color:#f5cf8a;border-radius:8px;padding:9px 12px;margin:8px 0}
+.infobox{background:#16243d;border:1px solid #294370;color:#adc7f7;border-radius:8px;padding:9px 12px;margin:8px 0}
+.empties{margin-top:10px;color:var(--mut);font-size:12.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#loading{text-align:center;padding:90px 20px;color:var(--mut);font-size:16px}
+.spinner{
+  width:38px;height:38px;border:4px solid var(--bd);border-top-color:var(--ac);
+  border-radius:50%;margin:0 auto 14px;animation:spin .9s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bad{color:var(--err)}.good{color:var(--ok)}
+.entry-keys{margin:5px 0}
+.lb-filter{
+  background:var(--panel2);color:var(--tx);border:1px solid var(--bd);
+  border-radius:8px;padding:5px 10px;width:100%;max-width:340px;outline:none;margin:8px 0;
+}
+.lb-filter:focus{border-color:var(--ac)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">🖼️ img_META <small>метаданные изображений и карточек персонажей · 100% локально</small></div>
+  <div class="sp"></div>
+  <div class="search-wrap" id="searchWrap" hidden>
+    <input type="search" id="searchInput" class="search-in" placeholder="Поиск по карточке…">
+    <span class="mut" id="searchCount" style="font-size:12px"></span>
+  </div>
+  <button class="btn" id="btnToggle" type="button" hidden>Развернуть всё</button>
+  <button class="btn" id="btnReset" type="button" hidden>Сбросить</button>
+  <button class="btn primary" id="btnOpen" type="button">Открыть файл…</button>
+</header>
+
+<input type="file" id="fileInput" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0">
+
+<div class="drop-wrap" id="dropWrap">
+  <div class="drop" id="dropZone" role="button" tabindex="0">
+    <div class="drop-icon">📂</div>
+    <div class="h1">Перетащите изображение или карточку сюда</div>
+    <div class="p">или нажмите в любую точку этой области, чтобы выбрать файл. Также работает вставка из буфера обмена (<b>Ctrl+V</b>) — как картинок, так и JSON.</div>
+    <div class="p">Разбирает карточки персонажей (Chub.ai, SillyTavern, RisuAI, Agnai, Pygmalion, Backyard AI, Character.AI и др.): сначала показывает изображение и все поля по порядку как в карточке, а в конце — полные метаданные файла и сырой JSON.</div>
+    <div class="fmts">
+      <span class="badge">PNG / APNG</span>
+      <span class="badge">JPEG</span>
+      <span class="badge">WebP</span>
+      <span class="badge">GIF</span>
+      <span class="badge pur">CHARX · BYAF · ZIP</span>
+      <span class="badge pur">JSON · YAML</span>
+      <span class="badge ok">Card V1 / V2 / V3 (ccv3 · chara)</span>
+      <span class="badge ok">tEXt · zTXt · iTXt · EXIF · XMP</span>
+      <span class="badge ok">Stable Diffusion · ComfyUI · NovelAI Stealth</span>
+    </div>
+    <div class="go">
+      <button class="btn primary" id="btnPick" type="button">Выбрать файл…</button>
+    </div>
+  </div>
+</div>
+
+<div id="loading" hidden>
+  <div class="spinner"></div>
+  <div id="loadingMsg">Анализ файла…</div>
+</div>
+
+<div class="layout" id="layout" hidden>
+  <aside id="side"></aside>
+  <main id="out"></main>
+</div>
+
+<div id="overlay">
+  <div>Отпустите файл для анализа</div>
+  <small>PNG · JPEG · WebP · GIF · CHARX · BYAF · JSON · YAML</small>
+</div>
+
+<div id="lightbox">
+  <img id="lbImg" src="" alt="Полный размер">
+  <div class="lb-bar">
+    <span id="lbCaption"></span>
+    <button class="btn sm" id="lbClose" type="button">Закрыть (Esc)</button>
+  </div>
+</div>
+
+<div id="errbar" hidden></div>
+
+<!-- Separate minimal error-catcher script so even unexpected errors are always surfaced -->
+<script>
+(function(){
+  var bar = document.getElementById('errbar');
+  function showErr(msg){
+    if(!bar) return;
+    bar.hidden = false;
+    bar.textContent = '⚠ ' + msg + '\n(нажмите, чтобы скрыть)';
+  }
+  if(bar) bar.addEventListener('click', function(){ bar.hidden = true; });
+  window.addEventListener('error', function(e){
+    showErr((e.message || 'Ошибка скрипта') + (e.lineno ? ' [строка ' + e.lineno + ']' : ''));
+  });
+  window.addEventListener('unhandledrejection', function(e){
+    var r = e && e.reason;
+    showErr('Ошибка: ' + (r && r.message ? r.message : String(r)));
+  });
+  window.__showErr = showErr;
+})();
+</script>
+
+<script>
+'use strict';
+
+/* ===================== Basic Helpers ===================== */
+function $(s, r){ return (r || document).querySelector(s); }
+
+function flattenKids(list, out){
+  for(var i = 0; i < list.length; i++){
+    var c = list[i];
+    if(c === null || c === undefined || c === false) continue;
+    if(Array.isArray(c)) flattenKids(c, out);
+    else out.push(c);
+  }
+}
+
+function el(tag, attrs){
+  var e = document.createElement(tag);
+  if(attrs){
+    var keys = Object.keys(attrs);
+    for(var i = 0; i < keys.length; i++){
+      var k = keys[i], v = attrs[k];
+      if(v === null || v === undefined || v === false) continue;
+      if(k === 'class') e.className = v;
+      else if(k === 'text') e.textContent = v;
+      else if(k === 'html') e.innerHTML = v;
+      else if(k.indexOf('on') === 0) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+  }
+  var kids = [];
+  for(var a = 2; a < arguments.length; a++) kids.push(arguments[a]);
+  var flat = [];
+  flattenKids(kids, flat);
+  for(var j = 0; j < flat.length; j++){
+    var item = flat[j];
+    if(item && item.nodeType) e.appendChild(item);
+    else e.appendChild(document.createTextNode(String(item)));
+  }
+  return e;
+}
+
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function latin1(u8){
+  var s = '';
+  for(var i = 0; i < u8.length; i += 0x8000){
+    s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(i + 0x8000, u8.length)));
+  }
+  return s;
+}
+
+function utf8strict(u8){
+  return new TextDecoder('utf-8', {fatal: true}).decode(u8);
+}
+
+function utf8or1(u8){
+  try{ return {s: utf8strict(u8), enc: 'utf-8'}; }
+  catch(e){ return {s: latin1(u8), enc: 'latin1'}; }
+}
+
+function be16(u, o){ return (u[o] << 8) | u[o+1]; }
+function le16(u, o){ return u[o] | (u[o+1] << 8); }
+function fmtBytes(n){
+  if(n < 1024) return n + ' Б';
+  if(n < 1048576) return (n / 1024).toFixed(1) + ' КБ';
+  return (n / 1048576).toFixed(2) + ' МБ';
+}
+function hex(n, w){
+  var s = n.toString(16).toUpperCase();
+  w = w === undefined ? 4 : w;
+  while(s.length < w) s = '0' + s;
+  return '0x' + s;
+}
+function isObj(v){ return !!(v && typeof v === 'object' && !Array.isArray(v)); }
+function toArr(x){
+  if(Array.isArray(x)) return x;
+  if(x === null || x === undefined || x === '') return [];
+  if(typeof x === 'string') return x.split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+  return [x];
+}
+function defVal(a, b){ return (a !== undefined && a !== null) ? a : b; }
+function printable(s){
+  if(!s.length) return 1;
+  var bad = 0;
+  for(var i = 0; i < s.length; i++){
+    var c = s.charCodeAt(i);
+    if((c < 32 && c !== 9 && c !== 10 && c !== 13) || c === 0xFFFD) bad++;
+  }
+  return 1 - bad / s.length;
+}
+function b64decode(s){
+  s = s.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
+  if(s.length % 4 === 1) return null;
+  while(s.length % 4) s += '=';
+  try{
+    var bin = atob(s);
+    var u = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }catch(e){ return null; }
+}
+function estTokens(s){
+  if(!s || typeof s !== 'string') return 0;
+  var a = 0, n = 0;
+  for(var i = 0; i < s.length; i++){
+    if(s.charCodeAt(i) < 128) a++; else n++;
+  }
+  return Math.ceil(a / 4 + n / 1.8);
+}
+function fmtDate(v){
+  if(typeof v === 'number' || /^\d{9,13}$/.test(String(v))){
+    var n = Number(v);
+    if(n === 0) return '0 (не указано)';
+    if(n < 1e11) n *= 1000;
+    var d = new Date(n);
+    if(!isNaN(d.getTime())) return d.toLocaleString('ru-RU') + ' (' + v + ')';
+  }
+  return String(v);
+}
+function clip(s, n){
+  n = n || 200000;
+  if(typeof s === 'string' && s.length > n){
+    return s.slice(0, n) + '… [обрезано, всего ' + s.length + ' симв.]';
+  }
+  return s;
+}
+function readFileBytes(file){
+  if(typeof file.arrayBuffer === 'function'){
+    return file.arrayBuffer().then(function(ab){ return new Uint8Array(ab); });
+  }
+  return new Promise(function(resolve, reject){
+    var fr = new FileReader();
+    fr.onload = function(){ resolve(new Uint8Array(fr.result)); };
+    fr.onerror = function(){ reject(fr.error || new Error('Ошибка чтения файла')); };
+    fr.readAsArrayBuffer(file);
+  });
+}
+async function sha256(u8){
+  try{
+    if(!window.crypto || !crypto.subtle) return null;
+    var h = await crypto.subtle.digest('SHA-256', u8);
+    var arr = new Uint8Array(h), out = '';
+    for(var i = 0; i < arr.length; i++){
+      var b = arr[i].toString(16);
+      out += b.length < 2 ? '0' + b : b;
+    }
+    return out;
+  }catch(e){ return null; }
+}
+
+/* ===================== Inflate (Native + Pure-JS Fallback) ===================== */
+function inflateRawJS(src){
+  var pos = 0, bitBuf = 0, bitCnt = 0;
+  function bits(n){
+    while(bitCnt < n){
+      if(pos >= src.length) throw new Error('EOF in deflate');
+      bitBuf |= src[pos++] << bitCnt;
+      bitCnt += 8;
+    }
+    var v = bitBuf & ((1 << n) - 1);
+    bitBuf >>>= n; bitCnt -= n;
+    return v;
+  }
+  function buildHuff(lens){
+    var maxL = 0, counts = new Int32Array(16), offs = new Int32Array(16);
+    for(var i = 0; i < lens.length; i++){ if(lens[i] > maxL) maxL = lens[i]; counts[lens[i]]++; }
+    counts[0] = 0;
+    for(var b = 1; b <= 15; b++) offs[b] = offs[b-1] + counts[b-1];
+    var syms = new Int32Array(lens.length);
+    for(var s = 0; s < lens.length; s++){ if(lens[s]) syms[offs[lens[s]]++] = s; }
+    return {counts: counts, syms: syms, maxL: maxL};
+  }
+  function decHuff(h){
+    var code = 0, first = 0, idx = 0;
+    for(var len = 1; len <= h.maxL; len++){
+      code |= bits(1);
+      var cnt = h.counts[len];
+      if(code - cnt < first) return h.syms[idx + (code - first)];
+      idx += cnt; first = (first + cnt) << 1; code <<= 1;
+    }
+    throw new Error('Bad Huffman code');
+  }
+  var lenBase = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  var lenExt  = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  var dstBase = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  var dstExt  = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  var clOrd   = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  var fixLitLens = new Uint8Array(288);
+  for(var i=0;i<144;i++) fixLitLens[i]=8;
+  for(var i=144;i<256;i++) fixLitLens[i]=9;
+  for(var i=256;i<280;i++) fixLitLens[i]=7;
+  for(var i=280;i<288;i++) fixLitLens[i]=8;
+  var fixDstLens = new Uint8Array(32); fixDstLens.fill(5);
+  var fixLit = buildHuff(fixLitLens), fixDst = buildHuff(fixDstLens);
+  var out = new Uint8Array(Math.max(4096, src.length * 3)), outLen = 0;
+  function ensure(extra){
+    if(outLen + extra <= out.length) return;
+    var nxt = new Uint8Array(Math.max(out.length * 2, outLen + extra + 4096));
+    nxt.set(out.subarray(0, outLen)); out = nxt;
+  }
+  while(true){
+    var bfinal = bits(1), btype = bits(2);
+    if(btype === 0){
+      bitBuf = 0; bitCnt = 0;
+      var len = src[pos] | (src[pos+1] << 8); pos += 4;
+      ensure(len);
+      out.set(src.subarray(pos, pos + len), outLen);
+      pos += len; outLen += len;
+    } else if(btype === 1 || btype === 2){
+      var lh = fixLit, dh = fixDst;
+      if(btype === 2){
+        var hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+        var cl = new Uint8Array(19);
+        for(var k = 0; k < hclen; k++) cl[clOrd[k]] = bits(3);
+        var clh = buildHuff(cl);
+        var all = new Uint8Array(hlit + hdist), ai = 0;
+        while(ai < all.length){
+          var sym = decHuff(clh);
+          if(sym < 16) all[ai++] = sym;
+          else if(sym === 16){ var r = bits(2) + 3, prev = all[ai-1]; while(r--) all[ai++] = prev; }
+          else if(sym === 17){ var r = bits(3) + 3; while(r--) all[ai++] = 0; }
+          else { var r = bits(7) + 11; while(r--) all[ai++] = 0; }
+        }
+        lh = buildHuff(all.subarray(0, hlit));
+        dh = buildHuff(all.subarray(hlit));
+      }
+      while(true){
+        var s = decHuff(lh);
+        if(s < 256){ ensure(1); out[outLen++] = s; }
+        else if(s === 256) break;
+        else {
+          var lIdx = s - 257;
+          var copyLen = lenBase[lIdx] + (lenExt[lIdx] ? bits(lenExt[lIdx]) : 0);
+          var dIdx = decHuff(dh);
+          var dist = dstBase[dIdx] + (dstExt[dIdx] ? bits(dstExt[dIdx]) : 0);
+          ensure(copyLen);
+          for(var c = 0; c < copyLen; c++) out[outLen] = out[outLen - dist], outLen++;
+        }
+      }
+    } else throw new Error('Invalid deflate block');
+    if(bfinal) break;
+  }
+  return out.subarray(0, outLen);
+}
+
+async function inflate(u8, fmt){
+  if(typeof DecompressionStream !== 'undefined'){
+    var ds = new DecompressionStream(fmt);
+    var ab = await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer();
+    return new Uint8Array(ab);
+  }
+  if(fmt === 'deflate-raw') return inflateRawJS(u8);
+  if(fmt === 'deflate'){
+    if(u8.length < 6) throw new Error('zlib too short');
+    var start = 2 + ((u8[1] & 0x20) ? 4 : 0);
+    return inflateRawJS(u8.subarray(start, u8.length - 4));
+  }
+  if(fmt === 'gzip'){
+    if(u8.length < 18 || u8[0] !== 0x1f || u8[1] !== 0x8b) throw new Error('bad gzip');
+    var flg = u8[3], p = 10;
+    if(flg & 4){ p += 2 + (u8[p] | (u8[p+1] << 8)); }
+    if(flg & 8){ while(p < u8.length && u8[p] !== 0) p++; p++; }
+    if(flg & 16){ while(p < u8.length && u8[p] !== 0) p++; p++; }
+    if(flg & 2) p += 2;
+    return inflateRawJS(u8.subarray(p, u8.length - 8));
+  }
+  throw new Error('Unknown format');
+}
+
+async function tryInflate(u8){
+  var fmts = ['deflate', 'gzip', 'deflate-raw'];
+  for(var i = 0; i < fmts.length; i++){
+    try{ return await inflate(u8, fmts[i]); }catch(e){}
+  }
+  return null;
+}
+
+/* ===================== Copy / Download / Highlight ===================== */
+function copyText(t, btn){
+  function done(){
+    if(!btn) return;
+    var old = btn.textContent;
+    btn.textContent = 'Скопировано ✓';
+    setTimeout(function(){ btn.textContent = old; }, 1300);
+  }
+  function fb(){
+    var ta = el('textarea', {style: 'position:fixed;left:-9999px;opacity:0'});
+    ta.value = t;
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand('copy'); done(); }catch(e){}
+    ta.remove();
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(t).then(done, fb);
+  } else fb();
+}
+function copyBtn(get, label){
+  var b = el('button', {class: 'btn sm', type: 'button', text: label || 'Копировать'});
+  b.addEventListener('click', function(){ copyText(typeof get === 'function' ? get() : get, b); });
+  return b;
+}
+function downloadFile(name, text, mime){
+  mime = mime || 'application/json';
+  var url = URL.createObjectURL(new Blob([text], {type: mime + ';charset=utf-8'}));
+  var a = el('a', {href: url, download: name});
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 600);
+}
+function dlBtn(name, get, label){
+  var b = el('button', {class: 'btn sm', type: 'button', text: label || 'Скачать .json'});
+  b.addEventListener('click', function(){ downloadFile(name, typeof get === 'function' ? get() : get); });
+  return b;
+}
+function hlJSON(str){
+  return esc(str).replace(/("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, function(m, s, colon, kw){
+    if(s) return colon ? '<span class="jk">' + s + '</span>' + colon : '<span class="js">' + s + '</span>';
+    if(kw) return '<span class="jb">' + m + '</span>';
+    return '<span class="jn">' + m + '</span>';
+  });
+}
+function jsonPre(obj){
+  var str = typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2);
+  var p = el('pre', {class: 'json'});
+  if(str.length > 700000) p.textContent = str;
+  else p.innerHTML = hlJSON(str);
+  return p;
+}
+function macroNodes(str){
+  var parts = str.split(/(\{\{[^{}\n]{0,80}\}\}|<(?:USER|BOT|CHAR|START|user|bot|char|start)>|^@@[a-zA-Z0-9_.-]+[^\n]*)/gm);
+  var res = [];
+  for(var i = 0; i < parts.length; i++){
+    var p = parts[i];
+    if(!p) continue;
+    if(i % 2 === 1){
+      if(p.indexOf('@@') === 0) res.push(el('span', {class: 'dec', text: p}));
+      else res.push(el('span', {class: 'mac', text: p}));
+    } else res.push(p);
+  }
+  return res;
+}
+
+/* ===================== Text / Multi-layer Decoding & Simple YAML ===================== */
+function parseSimpleYAML(txt){
+  var lines = txt.replace(/\r\n/g, '\n').split('\n');
+  var obj = {}, key = null, block = [], blockMode = null;
+  function flush(){
+    if(key !== null){
+      obj[key] = block.join('\n').replace(/\n+$/, '');
+      key = null; block = []; blockMode = null;
+    }
+  }
+  for(var i = 0; i < lines.length; i++){
+    var line = lines[i];
+    if(blockMode){
+      if(/^\s+/.test(line) || line === ''){
+        block.push(line.replace(/^  /, ''));
+        continue;
+      } else flush();
+    }
+    var m = line.match(/^([a-zA-Z0-9_-]+):\s*(.*)$/);
+    if(m){
+      var k = m[1], v = m[2];
+      if(v === '|' || v === '|-' || v === '>' || v === '>-'){
+        key = k; block = []; blockMode = v;
+      } else if((v.charAt(0) === '"' && v.charAt(v.length-1) === '"') || (v.charAt(0) === "'" && v.charAt(v.length-1) === "'")){
+        try{ obj[k] = v.charAt(0) === '"' ? JSON.parse(v) : v.slice(1, -1); }catch(e){ obj[k] = v.slice(1, -1); }
+      } else if(v !== '') {
+        obj[k] = v;
+      }
+    }
+  }
+  flush();
+  return Object.keys(obj).length >= 2 ? obj : null;
+}
+
+async function decodeAny(str){
+  var steps = [], cur = str;
+  for(var i = 0; i < 6; i++){
+    var t = cur.replace(/^\uFEFF/, '').trim();
+    if(/^[\[{]/.test(t)){
+      try{ return {json: JSON.parse(t), text: t, steps: steps.concat(['JSON'])}; }catch(e){}
+      break;
+    }
+    if(/^%7[Bb]|^%5[Bb]/.test(t)){
+      try{ cur = decodeURIComponent(t); steps.push('URL-decode'); continue; }catch(e){}
+    }
+    var c = t.replace(/\s+/g, '');
+    if(c.length >= 12 && /^[A-Za-z0-9+/_-]+={0,2}$/.test(c)){
+      var b = b64decode(c);
+      if(b && b.length){
+        var label = 'base64';
+        if(b[0] === 0x1f && b[1] === 0x8b){
+          var r1 = await tryInflate(b);
+          if(r1){ b = r1; label += '→gzip'; }
+        } else if(b[0] === 0x78 && (b[1] === 0x01 || b[1] === 0x5e || b[1] === 0x9c || b[1] === 0xda)){
+          var r2 = await tryInflate(b);
+          if(r2){ b = r2; label += '→zlib'; }
+        }
+        var s = null;
+        try{ s = utf8strict(b); }catch(e){}
+        if(s !== null && printable(s) > 0.94){
+          steps.push(label); cur = s; continue;
+        }
+      }
+    }
+    break;
+  }
+  // Check for Oobabooga / simple YAML character card
+  if(!steps.length && /(?:^|\n)(?:name|char_name):\s*.+/.test(cur) && /(?:^|\n)(?:context|greeting|char_persona|description):/m.test(cur)){
+    var y = parseSimpleYAML(cur);
+    if(y && isCardLike(y)) return {json: y, text: cur, steps: ['YAML']};
+  }
+  return {json: null, text: cur, steps: steps};
+}
+
+/* ===================== EXIF / TIFF Parser ===================== */
+var TYPE_SZ = {1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
+var TYPE_NM = {1:'BYTE',2:'ASCII',3:'SHORT',4:'LONG',5:'RATIONAL',6:'SBYTE',7:'UNDEFINED',8:'SSHORT',9:'SLONG',10:'SRATIONAL',11:'FLOAT',12:'DOUBLE'};
+var EXIF_TAGS = {
+  0x0100:'ImageWidth',0x0101:'ImageLength',0x0102:'BitsPerSample',0x0103:'Compression',
+  0x0106:'PhotometricInterpretation',0x010D:'DocumentName',0x010E:'ImageDescription',
+  0x010F:'Make',0x0110:'Model',0x0112:'Orientation',0x011A:'XResolution',0x011B:'YResolution',
+  0x0128:'ResolutionUnit',0x0131:'Software',0x0132:'DateTime',0x013B:'Artist',
+  0x013E:'WhitePoint',0x013F:'PrimaryChromaticities',0x0201:'JPEGInterchangeFormat',
+  0x0202:'JPEGInterchangeFormatLength',0x0211:'YCbCrCoefficients',0x0213:'YCbCrPositioning',
+  0x0214:'ReferenceBlackWhite',0x02BC:'XMP',0x8298:'Copyright',0x829A:'ExposureTime',
+  0x829D:'FNumber',0x8769:'ExifIFDPointer',0x8822:'ExposureProgram',0x8825:'GPSInfoIFDPointer',
+  0x8827:'ISOSpeedRatings',0x9000:'ExifVersion',0x9003:'DateTimeOriginal',0x9004:'DateTimeDigitized',
+  0x9101:'ComponentsConfiguration',0x9201:'ShutterSpeedValue',0x9202:'ApertureValue',
+  0x9204:'ExposureBiasValue',0x9207:'MeteringMode',0x9209:'Flash',0x920A:'FocalLength',
+  0x927C:'MakerNote',0x9286:'UserComment',0x9290:'SubSecTime',0xA000:'FlashpixVersion',
+  0xA001:'ColorSpace',0xA002:'PixelXDimension',0xA003:'PixelYDimension',
+  0xA005:'InteroperabilityIFDPointer',0xA401:'CustomRendered',0xA402:'ExposureMode',
+  0xA403:'WhiteBalance',0xA404:'DigitalZoomRatio',0xA405:'FocalLengthIn35mmFilm',
+  0xA406:'SceneCaptureType',0xA420:'ImageUniqueID',0xA431:'BodySerialNumber',
+  0xA432:'LensSpecification',0xA433:'LensMake',0xA434:'LensModel',
+  0x9C9B:'XPTitle',0x9C9C:'XPComment',0x9C9D:'XPAuthor',0x9C9E:'XPKeywords',0x9C9F:'XPSubject',0xC4A5:'PrintIM'
+};
+var GPS_TAGS = {
+  0:'GPSVersionID',1:'GPSLatitudeRef',2:'GPSLatitude',3:'GPSLongitudeRef',4:'GPSLongitude',
+  5:'GPSAltitudeRef',6:'GPSAltitude',7:'GPSTimeStamp',12:'GPSSpeedRef',13:'GPSSpeed',
+  16:'GPSImgDirectionRef',17:'GPSImgDirection',29:'GPSDateStamp'
+};
+
+function decodeUserComment(b, le){
+  if(b.length < 8) return utf8or1(b).s;
+  var pre = latin1(b.subarray(0, 8)), body = b.subarray(8);
+  function strip(s){ return s.replace(/\0+$/, ''); }
+  if(pre.indexOf('UNICODE') === 0){
+    var enc = le ? 'utf-16le' : 'utf-16be';
+    if(body[0] === 0xFF && body[1] === 0xFE) enc = 'utf-16le';
+    else if(body[0] === 0xFE && body[1] === 0xFF) enc = 'utf-16be';
+    else {
+      var ze = 0, zo = 0;
+      for(var i = 0; i < Math.min(body.length, 200); i++){
+        if(body[i] === 0){ if(i % 2) zo++; else ze++; }
+      }
+      if(ze > zo) enc = 'utf-16be'; else if(zo > ze) enc = 'utf-16le';
+    }
+    return strip(new TextDecoder(enc).decode(body));
+  }
+  if(pre.indexOf('ASCII') === 0 || /^\0{8}$/.test(pre)) return strip(utf8or1(body).s);
+  if(pre.indexOf('JIS') === 0) return strip(latin1(body));
+  return strip(utf8or1(b).s);
+}
+
+function parseExif(buf, info, src){
+  var o = 0;
+  if(latin1(buf.subarray(0, 4)) === 'Exif') o = 6;
+  var t = buf.subarray(o);
+  if(t.length < 8) return;
+  var le = t[0] === 0x49 && t[1] === 0x49;
+  if(!le && !(t[0] === 0x4D && t[1] === 0x4D)){
+    info.notes.push(src + ': блок EXIF без корректного TIFF-заголовка');
+    return;
+  }
+  var dv = new DataView(t.buffer, t.byteOffset, t.byteLength);
+  function u16(p){ return dv.getUint16(p, le); }
+  function u32(p){ return dv.getUint32(p, le); }
+  var seen = {};
+
+  function readIFD(off, ifdName, names){
+    if(!off || off + 2 > t.length || seen[ifdName + off]) return;
+    seen[ifdName + off] = true;
+    var n = u16(off);
+    for(var i = 0; i < n; i++){
+      var e = off + 2 + i * 12;
+      if(e + 12 > t.length) break;
+      var tag = u16(e), type = u16(e+2), cnt = u32(e+4);
+      var sz = (TYPE_SZ[type] || 1) * cnt;
+      var vo = sz <= 4 ? e + 8 : u32(e+8);
+      var nm = names[tag] || EXIF_TAGS[tag] || ('Tag ' + hex(tag));
+      var ent = {ifd: ifdName, tag: hex(tag), name: nm, type: TYPE_NM[type] || String(type), value: ''};
+      if(vo + sz > t.length || sz < 0){
+        ent.value = '(значение вне границ блока)';
+        info.exif.push(ent);
+        continue;
+      }
+      var raw = t.subarray(vo, vo + sz);
+      var val;
+      function rd(fn, step){
+        var a = [];
+        for(var k = 0; k < Math.min(cnt, 32); k++) a.push(fn(vo + k * step));
+        if(cnt > 32) a.push('…');
+        return a.length === 1 ? a[0] : a;
+      }
+      switch(type){
+        case 1: case 6: val = cnt === 1 ? raw[0] : Array.prototype.slice.call(raw.subarray(0, 32)); break;
+        case 2: val = utf8or1(raw).s.replace(/\0+$/, ''); break;
+        case 3: val = rd(u16, 2); break;
+        case 4: val = rd(u32, 4); break;
+        case 8: val = rd(function(p){ return dv.getInt16(p, le); }, 2); break;
+        case 9: val = rd(function(p){ return dv.getInt32(p, le); }, 4); break;
+        case 5: val = rd(function(p){ var d = u32(p+4); return d ? +(u32(p) / d).toFixed(6) : u32(p) + '/0'; }, 8); break;
+        case 10: val = rd(function(p){ var d = dv.getInt32(p+4, le); return d ? +(dv.getInt32(p, le) / d).toFixed(6) : 'x/0'; }, 8); break;
+        case 11: val = rd(function(p){ return dv.getFloat32(p, le); }, 4); break;
+        case 12: val = rd(function(p){ return dv.getFloat64(p, le); }, 8); break;
+        default: val = null;
+      }
+      var isText = false;
+      if(tag === 0x9286 && ifdName !== 'GPS'){ val = decodeUserComment(raw, le); isText = true; }
+      else if(tag >= 0x9C9B && tag <= 0x9C9F){ val = new TextDecoder('utf-16le').decode(raw).replace(/\0+$/, ''); isText = true; }
+      else if(tag === 0x927C){ val = '(MakerNote, ' + raw.length + ' Б)'; }
+      else if(tag === 0x02BC){
+        var sx = utf8or1(raw).s;
+        info.xmp.push({src: src + ' (тег 0x02BC)', text: sx});
+        val = '(XMP, ' + raw.length + ' Б — см. раздел XMP)';
+      }
+      else if(type === 7){
+        var ls = latin1(raw);
+        val = (/^[\x20-\x7e]*$/.test(ls) && raw.length <= 8) ? ls : '(' + raw.length + ' Б данных)';
+      }
+      else if(type === 2) isText = true;
+
+      ent.value = (typeof val === 'string' || typeof val === 'number') ? val : JSON.stringify(val);
+      info.exif.push(ent);
+      if(isText && typeof val === 'string' && val){
+        info.texts.push({src: src, key: nm, value: val, enc: 'exif', inTable: true});
+      }
+      if(tag === 0x8769) readIFD(u32(e+8), 'Exif', EXIF_TAGS);
+      else if(tag === 0x8825) readIFD(u32(e+8), 'GPS', GPS_TAGS);
+      else if(tag === 0xA005) readIFD(u32(e+8), 'Interop', EXIF_TAGS);
+    }
+    if(ifdName === 'IFD0'){
+      var nx = u32(off + 2 + n * 12);
+      if(nx) readIFD(nx, 'IFD1', EXIF_TAGS);
+    }
+  }
+  try{ readIFD(u32(4), 'IFD0', EXIF_TAGS); }
+  catch(e){ info.notes.push(src + ': ошибка разбора EXIF — ' + e.message); }
+  info.props.push(['EXIF', src + ' · ' + (le ? 'little-endian' : 'big-endian')]);
+}
+
+/* ===================== Binary Format Parsers ===================== */
+var CRC_T = (function(){
+  var t = new Uint32Array(256);
+  for(var n = 0; n < 256; n++){
+    var c = n;
+    for(var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(u, s, e){
+  var c = 0xFFFFFFFF;
+  for(var i = s; i < e; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+var PNG_DESC = {
+  IHDR:'Заголовок изображения',PLTE:'Палитра',IDAT:'Данные пикселей',IEND:'Конец файла',
+  tRNS:'Прозрачность',gAMA:'Гамма',cHRM:'Цветность',sRGB:'sRGB',iCCP:'ICC-профиль',
+  sBIT:'Значимые биты',bKGD:'Фон',hIST:'Гистограмма',pHYs:'Физ. размер пикселя',
+  sPLT:'Палитра (предлож.)',tIME:'Время изменения',tEXt:'Текст (Latin-1)',
+  zTXt:'Текст (сжатый zlib)',iTXt:'Текст (UTF-8)',eXIf:'EXIF',
+  acTL:'APNG: управление анимацией',fcTL:'APNG: управление кадром',fdAT:'APNG: данные кадра',
+  oFFs:'Смещение',sCAL:'Масштаб',cICP:'Кодирование цвета',mDCV:'Mastering display',cLLI:'Light level'
+};
+
+function tryTextChunk(d, src, key, info){
+  if(d.length < 8) return false;
+  var r = utf8or1(d);
+  if(printable(r.s) > 0.92){
+    info.texts.push({src: src, key: key, value: r.s, enc: r.enc});
+    return true;
+  }
+  return false;
+}
+
+function addTrailing(u8, start, info){
+  if(start >= u8.length) return;
+  var d = u8.subarray(start);
+  var note = '';
+  if(d[0] === 0x89 && d[1] === 0x50) note = 'внутри похоже на PNG';
+  else if(d[0] === 0xFF && d[1] === 0xD8) note = 'внутри похоже на JPEG';
+  else if(d[0] === 0x50 && d[1] === 0x4B) note = 'внутри похоже на ZIP/CHARX';
+  info.trailing = {offset: start, length: d.length, note: note};
+  var r = utf8or1(d);
+  if(printable(r.s) > 0.9){
+    info.texts.push({src: 'Данные после конца файла', key: '(trailing @' + start + ')', value: r.s, enc: r.enc});
+  }
+}
+
+async function parsePNG(u8, info){
+  info.format = 'PNG';
+  var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  var p = 8;
+  var CT = {0:'Градации серого',2:'RGB',3:'Индексированный',4:'Серый + альфа',6:'RGBA'};
+  while(p + 12 <= u8.length){
+    var len = dv.getUint32(p);
+    var type = latin1(u8.subarray(p + 4, p + 8));
+    var ds = p + 8, de = ds + len;
+    var ch = {type: type, offset: p, length: len, note: PNG_DESC[type] || ''};
+    if(de + 4 > u8.length){
+      ch.note = 'обрезан: выходит за конец файла';
+      info.chunks.push(ch);
+      p = u8.length;
+      break;
+    }
+    ch.crcOk = crc32(u8, p + 4, de) === dv.getUint32(de);
+    var d = u8.subarray(ds, de);
+    var last = info.chunks[info.chunks.length - 1];
+    if((type === 'IDAT' || type === 'fdAT') && last && last.type === type){
+      last.count = (last.count || 1) + 1;
+      last.length += len;
+      last.crcOk = last.crcOk && ch.crcOk;
+      p = de + 4;
+      continue;
+    }
+    try{
+      if(type === 'IHDR'){
+        info.width = dv.getUint32(ds);
+        info.height = dv.getUint32(ds + 4);
+        info.hasAlpha = (d[9] === 4 || d[9] === 6);
+        info.props.push(
+          ['Глубина цвета', d[8] + ' бит'],
+          ['Тип цвета', (CT[d[9]] || d[9]) + ' (' + d[9] + ')'],
+          ['Чересстрочность', d[12] ? 'Adam7' : 'нет']
+        );
+      } else if(type === 'tEXt'){
+        var i0 = d.indexOf(0);
+        var key = latin1(d.subarray(0, i0 < 0 ? d.length : i0));
+        var r = utf8or1(i0 < 0 ? new Uint8Array(0) : d.subarray(i0 + 1));
+        ch.note = '«' + key + '»';
+        info.texts.push({src: 'PNG tEXt', key: key, value: r.s, enc: r.enc, size: i0 < 0 ? 0 : d.length - i0 - 1});
+      } else if(type === 'zTXt'){
+        var iz = d.indexOf(0);
+        var kz = latin1(d.subarray(0, iz < 0 ? d.length : iz));
+        var rawZ = iz >= 0 ? await tryInflate(d.subarray(iz + 2)) : null;
+        ch.note = '«' + kz + '» (сжат)';
+        if(rawZ){
+          var rz = utf8or1(rawZ);
+          info.texts.push({src: 'PNG zTXt', key: kz, value: rz.s, enc: rz.enc, size: rawZ.length});
+        } else info.notes.push('zTXt «' + kz + '»: не удалось распаковать zlib-поток');
+      } else if(type === 'iTXt'){
+        var ii = d.indexOf(0);
+        var ki = utf8or1(d.subarray(0, ii < 0 ? d.length : ii)).s;
+        var flag = d[ii + 1];
+        var q = ii + 3;
+        var j1 = d.indexOf(0, q);
+        var lang = j1 >= 0 ? latin1(d.subarray(q, j1)) : '';
+        q = j1 >= 0 ? j1 + 1 : d.length;
+        var j2 = d.indexOf(0, q);
+        var tr = j2 >= 0 ? utf8or1(d.subarray(q, j2)).s : '';
+        q = j2 >= 0 ? j2 + 1 : d.length;
+        var body = d.subarray(q);
+        if(flag){
+          var inf = await tryInflate(body);
+          body = inf || new Uint8Array(0);
+        }
+        var ri = utf8or1(body);
+        ch.note = '«' + ki + '»' + (flag ? ' (сжат)' : '') + (lang ? ' [' + lang + ']' : '');
+        if(ki === 'XML:com.adobe.xmp') info.xmp.push({src: 'PNG iTXt', text: ri.s});
+        else info.texts.push({src: 'PNG iTXt', key: ki, value: ri.s, enc: ri.enc, lang: lang, translated: tr, size: body.length});
+      } else if(type === 'eXIf'){
+        parseExif(d, info, 'PNG eXIf');
+      } else if(type === 'iCCP'){
+        var ic = d.indexOf(0);
+        var nm = latin1(d.subarray(0, ic < 0 ? d.length : ic));
+        ch.note = 'профиль «' + nm + '»';
+        info.props.push(['ICC-профиль', nm]);
+      } else if(type === 'pHYs'){
+        var px = dv.getUint32(ds), py = dv.getUint32(ds + 4), u = d[8];
+        ch.note = u ? (px + '×' + py + ' пикс/м (~' + Math.round(px * 0.0254) + ' dpi)') : ('соотношение ' + px + ':' + py);
+        info.props.push(['Плотность', ch.note]);
+      } else if(type === 'gAMA'){
+        var gm = dv.getUint32(ds) / 100000;
+        ch.note = 'гамма ' + gm;
+        info.props.push(['Гамма', gm]);
+      } else if(type === 'sRGB'){
+        ch.note = 'intent ' + d[0];
+        info.props.push(['sRGB', 'intent ' + d[0]]);
+      } else if(type === 'tIME'){
+        var pad2 = function(n){ return n < 10 ? '0' + n : String(n); };
+        ch.note = dv.getUint16(ds) + '-' + pad2(d[2]) + '-' + pad2(d[3]) + ' ' + pad2(d[4]) + ':' + pad2(d[5]) + ':' + pad2(d[6]) + ' UTC';
+        info.props.push(['Время изменения (tIME)', ch.note]);
+      } else if(type === 'acTL'){
+        var fc = dv.getUint32(ds), lp = dv.getUint32(ds + 4);
+        ch.note = 'APNG: кадров ' + fc + ', повторов ' + (lp || '∞');
+        info.props.push(['Анимация (APNG)', 'кадров: ' + fc + ', повторов: ' + (lp || '∞')]);
+      } else if(type === 'PLTE'){
+        ch.note = 'цветов: ' + (len / 3);
+      } else if(type !== 'IDAT' && type !== 'IEND' && type !== 'fcTL' && type !== 'fdAT' && type !== 'tRNS' && type !== 'bKGD' && type !== 'sBIT' && type !== 'cHRM' && type !== 'hIST' && type !== 'sPLT'){
+        if(type.charAt(0) === type.charAt(0).toLowerCase()){
+          ch.note = ch.note || 'Дополнительный (ancillary) блок';
+          tryTextChunk(d, 'PNG ' + type, type, info);
+        }
+      }
+    }catch(e){
+      ch.note = (ch.note || '') + ' ⚠ ошибка разбора: ' + e.message;
+    }
+    info.chunks.push(ch);
+    p = de + 4;
+    if(type === 'IEND') break;
+  }
+  if(!info.chunks.some(function(c){ return c.type === 'IEND'; })){
+    info.notes.push('Блок IEND не найден — файл обрезан или повреждён');
+  } else {
+    addTrailing(u8, p, info);
+  }
+  if(info.chunks.some(function(c){ return c.crcOk === false; })){
+    info.notes.push('Обнаружены блоки с неверной контрольной суммой CRC (помечены в таблице структуры).');
+  }
+}
+
+/* NovelAI Stealth PNG (LSB Alpha / RGB steganography) */
+async function tryStealthPNG(imgUrl, w, h, info){
+  if(!w || !h || w * h > 16000000) return;
+  try{
+    var img = await new Promise(function(res, rej){
+      var im = new Image();
+      im.onload = function(){ res(im); };
+      im.onerror = rej;
+      im.src = imgUrl;
+    });
+    var cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    var ctx = cv.getContext('2d', {willReadFrequently: true});
+    if(!ctx) return;
+    ctx.drawImage(img, 0, 0);
+    var data = ctx.getImageData(0, 0, w, h).data;
+    // Extract alpha LSB column-major (NovelAI stealth_pnginfo / stealth_pngcomp)
+    var sigLen = 15; // "stealth_pnginfo" / "stealth_pngcomp"
+    var totalBits = w * h;
+    if(totalBits < (sigLen + 4) * 8) return;
+    function readBitsAlpha(bitOffset, byteCount){
+      var out = new Uint8Array(byteCount);
+      for(var b = 0; b < byteCount; b++){
+        var val = 0;
+        for(var k = 0; k < 8; k++){
+          var idx = bitOffset + b * 8 + k;
+          var x = Math.floor(idx / h);
+          var y = idx % h;
+          var a = data[(y * w + x) * 4 + 3];
+          val = (val << 1) | (a & 1);
+        }
+        out[b] = val;
+      }
+      return out;
+    }
+    var sig = latin1(readBitsAlpha(0, sigLen));
+    if(sig === 'stealth_pnginfo' || sig === 'stealth_pngcomp'){
+      var lb = readBitsAlpha(sigLen * 8, 4);
+      var dataBits = ((lb[0] << 24) | (lb[1] << 16) | (lb[2] << 8) | lb[3]) >>> 0;
+      var byteLen = Math.floor(dataBits / 8);
+      if(byteLen > 0 && byteLen < 10000000 && (sigLen + 4) * 8 + dataBits <= totalBits){
+        var raw = readBitsAlpha((sigLen + 4) * 8, byteLen);
+        if(sig === 'stealth_pngcomp'){
+          var inf = await tryInflate(raw);
+          if(inf) raw = inf;
+        }
+        var txt = utf8or1(raw).s;
+        if(printable(txt) > 0.9){
+          info.texts.push({src: 'Stealth PNG (альфа-канал)', key: sig, value: txt, enc: 'utf-8', size: raw.length});
+        }
+      }
+    }
+  }catch(e){}
+}
+
+var JPEG_SOF = {0xC0:1,0xC1:1,0xC2:1,0xC3:1,0xC5:1,0xC6:1,0xC7:1,0xC9:1,0xCA:1,0xCB:1,0xCD:1,0xCE:1,0xCF:1};
+async function parseJPEG(u8, info){
+  info.format = 'JPEG';
+  var p = 2, eoi = -1;
+  var map = {0xD8:'SOI',0xD9:'EOI',0xDB:'DQT',0xC4:'DHT',0xDA:'SOS',0xDD:'DRI',0xDC:'DNL'};
+  function nm(m){
+    if(m >= 0xE0 && m <= 0xEF) return 'APP' + (m - 0xE0);
+    if(m === 0xFE) return 'COM';
+    if(JPEG_SOF[m]) return 'SOF' + (m - 0xC0);
+    return map[m] || hex(m, 2);
+  }
+  info.chunks.push({type: 'SOI', offset: 0, length: 2, note: 'Начало изображения'});
+  while(p < u8.length - 1){
+    if(u8[p] !== 0xFF){ p++; continue; }
+    var m = u8[p+1];
+    if(m === 0xFF){ p++; continue; }
+    if(m === 0x00 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)){ p += 2; continue; }
+    if(m === 0xD9){
+      info.chunks.push({type: 'EOI', offset: p, length: 2, note: 'Конец изображения'});
+      eoi = p + 2; break;
+    }
+    var len = be16(u8, p + 2), ds = p + 4, de = p + 2 + len;
+    var ch = {type: nm(m), offset: p, length: len + 2, note: ''};
+    if(de > u8.length){ ch.note = 'обрезан'; info.chunks.push(ch); break; }
+    var d = u8.subarray(ds, de);
+    try{
+      if(JPEG_SOF[m]){
+        info.height = be16(d, 1); info.width = be16(d, 3);
+        ch.note = info.width + '×' + info.height + ', ' + d[0] + ' бит, компонентов: ' + d[5] + (m === 0xC2 ? ', progressive' : '');
+        info.props.push(['Тип кодирования', m === 0xC2 ? 'Progressive' : (m === 0xC0 ? 'Baseline' : 'SOF' + (m - 0xC0))], ['Компонентов', d[5]]);
+      } else if(m === 0xE0 && latin1(d.subarray(0, 5)) === 'JFIF\0'){
+        var mj = d[6] < 10 ? '0' + d[6] : String(d[6]);
+        ch.note = 'JFIF ' + d[5] + '.' + mj + ', плотность ' + be16(d, 8) + '×' + be16(d, 10) + ' (ед. ' + d[7] + ')';
+        info.props.push(['JFIF', ch.note]);
+      } else if(m === 0xE1){
+        var h = latin1(d.subarray(0, Math.min(d.length, 40)));
+        if(h.indexOf('Exif\0\0') === 0){ ch.note = 'EXIF'; parseExif(d, info, 'JPEG EXIF'); }
+        else if(h.indexOf('http://ns.adobe.com/xap/1.0/\0') === 0){
+          ch.note = 'XMP';
+          info.xmp.push({src: 'JPEG APP1', text: utf8or1(d.subarray(29)).s});
+        }
+        else if(h.indexOf('http://ns.adobe.com/xmp/extension/') === 0){ ch.note = 'Extended XMP'; }
+        else { ch.note = 'APP1: ' + h.slice(0, 16).replace(/[^\x20-\x7e]/g, '·'); }
+      } else if(m === 0xE2){
+        var h2 = latin1(d.subarray(0, 12));
+        ch.note = h2.indexOf('ICC_PROFILE') === 0 ? 'ICC-профиль' : (h2.indexOf('MPF') === 0 ? 'Multi-Picture Format' : 'APP2');
+      } else if(m === 0xED){
+        ch.note = latin1(d.subarray(0, 14)).replace(/\0/g, '');
+      } else if(m === 0xEE){
+        ch.note = latin1(d.subarray(0, 5));
+      } else if(m === 0xFE){
+        var rc = utf8or1(d);
+        ch.note = 'Комментарий';
+        info.texts.push({src: 'JPEG COM', key: 'Comment', value: rc.s, enc: rc.enc});
+      } else if(m >= 0xE0 && m <= 0xEF){
+        ch.note = latin1(d.subarray(0, 16)).replace(/[^\x20-\x7e]/g, '·');
+        if(m !== 0xE0) tryTextChunk(d, 'JPEG ' + ch.type, ch.type, info);
+      }
+    }catch(e){ ch.note += ' ⚠ ' + e.message; }
+    info.chunks.push(ch);
+    p = de;
+    if(m === 0xDA){
+      while(p < u8.length - 1){
+        if(u8[p] === 0xFF && u8[p+1] !== 0 && u8[p+1] !== 0xFF && !(u8[p+1] >= 0xD0 && u8[p+1] <= 0xD7)) break;
+        p++;
+      }
+    }
+  }
+  if(eoi >= 0) addTrailing(u8, eoi, info);
+  else info.notes.push('Маркер EOI не найден — JPEG обрезан или содержит нестандартную структуру');
+}
+
+async function parseWebP(u8, info){
+  info.format = 'WebP';
+  var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  var riff = dv.getUint32(4, true), end = Math.min(u8.length, 8 + riff);
+  info.chunks.push({type: 'RIFF', offset: 0, length: 12, note: 'контейнер, размер данных ' + riff});
+  var p = 12, frames = 0;
+  while(p + 8 <= end){
+    var fc = latin1(u8.subarray(p, p + 4)), sz = dv.getUint32(p + 4, true), ds = p + 8, de = ds + sz;
+    var ch = {type: fc, offset: p, length: sz + 8, note: ''};
+    if(de > u8.length){ ch.note = 'обрезан'; info.chunks.push(ch); break; }
+    var d = u8.subarray(ds, de);
+    try{
+      if(fc === 'VP8X'){
+        var f = d[0];
+        info.width = 1 + (d[4] | (d[5] << 8) | (d[6] << 16));
+        info.height = 1 + (d[7] | (d[8] << 8) | (d[9] << 16));
+        var fl = [];
+        if(f & 0x20) fl.push('ICC');
+        if(f & 0x10) fl.push('альфа');
+        if(f & 0x08) fl.push('EXIF');
+        if(f & 0x04) fl.push('XMP');
+        if(f & 0x02) fl.push('анимация');
+        ch.note = 'расширенный заголовок: ' + info.width + '×' + info.height + '; флаги: ' + (fl.join(', ') || '—');
+        info.props.push(['WebP-флаги', fl.join(', ') || '—']);
+      } else if(fc === 'VP8 '){
+        ch.note = 'lossy';
+        info.props.push(['Сжатие', 'lossy (VP8)']);
+        if(!info.width && d[3] === 0x9d){ info.width = le16(d, 6) & 0x3fff; info.height = le16(d, 8) & 0x3fff; }
+      } else if(fc === 'VP8L'){
+        ch.note = 'lossless';
+        info.props.push(['Сжатие', 'lossless (VP8L)']);
+        if(!info.width && d[0] === 0x2f){
+          var b = d[1] | (d[2] << 8) | (d[3] << 16) | (d[4] * 16777216);
+          info.width = (b & 0x3fff) + 1; info.height = ((b >>> 14) & 0x3fff) + 1;
+        }
+      } else if(fc === 'EXIF'){ ch.note = 'EXIF'; parseExif(d, info, 'WebP EXIF'); }
+      else if(fc === 'XMP '){ ch.note = 'XMP'; info.xmp.push({src: 'WebP XMP', text: utf8or1(d).s}); }
+      else if(fc === 'ICCP') ch.note = 'ICC-профиль';
+      else if(fc === 'ANIM') ch.note = 'параметры анимации';
+      else if(fc === 'ANMF'){ frames++; ch.note = 'кадр анимации'; }
+      else if(fc === 'ALPH') ch.note = 'альфа-канал';
+      else if(tryTextChunk(d, 'WebP ' + fc, fc.trim(), info)) ch.note = 'текстовые данные';
+    }catch(e){ ch.note += ' ⚠ ' + e.message; }
+    info.chunks.push(ch);
+    p = de + (sz & 1);
+  }
+  if(frames) info.props.push(['Кадров анимации', frames]);
+  if(end < u8.length) addTrailing(u8, end, info);
+}
+
+function findXMPBinary(u8, info, src){
+  var s = latin1(u8);
+  var a = s.indexOf('<?xpacket begin');
+  if(a < 0) return;
+  var b = s.indexOf('<?xpacket end', a);
+  b = b < 0 ? s.length : s.indexOf('?>', b) + 2;
+  info.xmp.push({src: src, text: utf8or1(u8.subarray(a, b)).s});
+}
+
+function parseGIF(u8, info){
+  info.format = 'GIF';
+  info.width = le16(u8, 6); info.height = le16(u8, 8);
+  info.props.push(['Версия GIF', latin1(u8.subarray(0, 6))]);
+  var fl = u8[10], p = 13;
+  if(fl & 0x80) p += 3 * (1 << ((fl & 7) + 1));
+  info.chunks.push({type: 'Header', offset: 0, length: p, note: 'логический экран ' + info.width + '×' + info.height});
+  var frames = 0;
+  while(p < u8.length){
+    var b = u8[p];
+    if(b === 0x3B){ info.chunks.push({type: 'Trailer', offset: p, length: 1, note: 'конец файла'}); p++; break; }
+    if(b === 0x21){
+      var lab = u8[p+1], q = p + 2, parts = [], total = 0;
+      while(q < u8.length && u8[q] !== 0){
+        var n = u8[q];
+        parts.push(u8.subarray(q + 1, q + 1 + n));
+        total += n;
+        q += n + 1;
+      }
+      q++;
+      var ch = {type: 'Ext 0x' + lab.toString(16).toUpperCase(), offset: p, length: q - p, note: ''};
+      if(lab === 0xFE){
+        var joined = new Uint8Array(total), off = 0;
+        for(var pi = 0; pi < parts.length; pi++){ joined.set(parts[pi], off); off += parts[pi].length; }
+        var rc = utf8or1(joined);
+        ch.note = 'Комментарий';
+        info.texts.push({src: 'GIF Comment', key: 'Comment', value: rc.s, enc: rc.enc});
+      } else if(lab === 0xFF){
+        var id = latin1(parts[0] || new Uint8Array(0));
+        ch.note = 'Application: ' + id;
+        if(id.indexOf('NETSCAPE') === 0) ch.note += ' (анимация)';
+        if(id.indexOf('XMP Data') === 0) ch.note += ' (XMP)';
+      } else if(lab === 0xF9) ch.note = 'Graphic Control';
+      else if(lab === 0x01) ch.note = 'Plain Text';
+      info.chunks.push(ch); p = q;
+    } else if(b === 0x2C){
+      frames++;
+      var f = u8[p+9], q2 = p + 10;
+      if(f & 0x80) q2 += 3 * (1 << ((f & 7) + 1));
+      q2++;
+      while(q2 < u8.length && u8[q2] !== 0) q2 += u8[q2] + 1;
+      q2++;
+      if(frames <= 3) info.chunks.push({type: 'Image', offset: p, length: q2 - p, note: 'кадр ' + frames});
+      p = q2;
+    } else {
+      info.notes.push('GIF: неожиданный байт 0x' + b.toString(16) + ' на смещении ' + p);
+      break;
+    }
+  }
+  info.props.push(['Кадров', frames]);
+  findXMPBinary(u8, info, 'GIF XMP');
+  if(p < u8.length) addTrailing(u8, p, info);
+}
+
+async function parseZip(u8, info){
+  info.format = 'ZIP / CHARX / BYAF';
+  var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  var e = -1;
+  for(var i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--){
+    if(dv.getUint32(i, true) === 0x06054b50){ e = i; break; }
+  }
+  if(e < 0) throw new Error('ZIP: не найден конец центрального каталога');
+  var n = dv.getUint16(e + 10, true);
+  var p = dv.getUint32(e + 16, true);
+  var ents = [];
+  for(var idx = 0; idx < n; idx++){
+    if(p + 46 > u8.length || dv.getUint32(p, true) !== 0x02014b50) break;
+    var nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    ents.push({
+      method: dv.getUint16(p + 10, true),
+      csize: dv.getUint32(p + 20, true),
+      usize: dv.getUint32(p + 24, true),
+      lho: dv.getUint32(p + 42, true),
+      name: utf8or1(u8.subarray(p + 46, p + 46 + nl)).s,
+      offset: p
+    });
+    p += 46 + nl + xl + cl;
+  }
+  async function readEnt(en){
+    var l = en.lho, nl = dv.getUint16(l + 26, true), xl = dv.getUint16(l + 28, true);
+    var d = u8.subarray(l + 30 + nl + xl, l + 30 + nl + xl + en.csize);
+    if(en.method === 0) return d;
+    if(en.method === 8) return await inflate(d, 'deflate-raw');
+    return null;
+  }
+  for(var ei = 0; ei < ents.length; ei++){
+    var en = ents[ei];
+    info.chunks.push({
+      type: en.name, offset: en.lho, length: en.usize,
+      note: en.method === 0 ? 'без сжатия' : (en.method === 8 ? 'deflate' : 'метод ' + en.method)
+    });
+  }
+  info.props.push(['Файлов в архиве', ents.length]);
+
+  var hasCardJson = ents.some(function(x){ return /(^|\/)card\.json$/i.test(x.name); });
+  var hasManifest = ents.some(function(x){ return /(^|\/)manifest\.json$/i.test(x.name); });
+  if(hasCardJson) info.format = 'CHARX (ZIP)';
+  else if(hasManifest) info.format = 'BYAF / Backyard AI (ZIP)';
+
+  var jsons = ents.filter(function(x){ return /\.(json|ya?ml)$/i.test(x.name) && x.usize < 25e6; });
+  jsons.sort(function(a, b){
+    var ra = /(^|\/)card\.json$/i.test(a.name) ? 0 : (/(^|\/)manifest\.json$/i.test(a.name) ? 1 : 2);
+    var rb = /(^|\/)card\.json$/i.test(b.name) ? 0 : (/(^|\/)manifest\.json$/i.test(b.name) ? 1 : 2);
+    return ra - rb;
+  });
+  for(var ji = 0; ji < Math.min(jsons.length, 16); ji++){
+    try{
+      var dj = await readEnt(jsons[ji]);
+      if(dj){
+        var rj = utf8or1(dj);
+        info.texts.push({src: 'ZIP', key: jsons[ji].name, value: rj.s, enc: rj.enc, size: dj.length});
+      }
+    }catch(err){
+      info.notes.push('ZIP: не удалось прочитать ' + jsons[ji].name + ' — ' + err.message);
+    }
+  }
+  if(!jsons.length) info.notes.push('В архиве нет JSON/YAML файлов');
+
+  // Extract embedded image assets for preview & assets gallery
+  var imgs = ents.filter(function(x){ return /\.(png|jpe?g|webp|gif|avif)$/i.test(x.name) && x.usize < 25e6; });
+  info.zipImages = {};
+  for(var ii = 0; ii < Math.min(imgs.length, 32); ii++){
+    try{
+      var di = await readEnt(imgs[ii]);
+      if(di){
+        var ext = imgs[ii].name.split('.').pop().toLowerCase();
+        var mime = 'image/' + (ext === 'jpg' ? 'jpeg' : ext);
+        var url = URL.createObjectURL(new Blob([di], {type: mime}));
+        info.zipImages[imgs[ii].name] = {url: url, size: di.length, name: imgs[ii].name};
+      }
+    }catch(e){}
+  }
+  var ic = imgs.find(function(x){ return /icon/i.test(x.name) && /main/i.test(x.name); })
+        || imgs.find(function(x){ return /icon|avatar|portrait/i.test(x.name); })
+        || imgs[0];
+  if(ic && info.zipImages[ic.name]){
+    info.preview = {url: info.zipImages[ic.name].url, note: 'из архива: ' + ic.name};
+  }
+}
+
+function deepScan(u8){
+  var s = latin1(u8), out = [], m;
+  var re = /eyJ[A-Za-z0-9+/_-]{40,}={0,2}/g;
+  while((m = re.exec(s)) && out.length < 20){
+    out.push({src: 'Глубокий поиск (base64)', key: '@' + m.index, value: m[0], enc: 'ascii'});
+  }
+  var reGz = /H4sI[A-Za-z0-9+/_-]{30,}={0,2}/g;
+  while((m = reGz.exec(s)) && out.length < 26){
+    out.push({src: 'Глубокий поиск (gzip+b64)', key: '@' + m.index, value: m[0], enc: 'ascii'});
+  }
+  var re2 = /\{\s*"spec"\s*:\s*"chara_card/g;
+  while((m = re2.exec(s)) && out.length < 34){
+    var st = m.index, depth = 0, inStr = false, esc2 = false, i = st;
+    for(; i < s.length; i++){
+      var c = s.charAt(i);
+      if(inStr){
+        if(esc2) esc2 = false;
+        else if(c === '\\') esc2 = true;
+        else if(c === '"') inStr = false;
+      } else if(c === '"') inStr = true;
+      else if(c === '{') depth++;
+      else if(c === '}'){ depth--; if(depth === 0){ i++; break; } }
+    }
+    if(depth === 0){
+      var r = utf8or1(u8.subarray(st, i));
+      out.push({src: 'Глубокий поиск (JSON)', key: '@' + st, value: r.s, enc: r.enc});
+    }
+  }
+  return out;
+}
+
+/* ===================== Card / Lorebook Detection ===================== */
+function isCardLike(o){
+  if(!isObj(o)) return false;
+  if(typeof o.spec === 'string' && o.spec.indexOf('chara_card') === 0) return true;
+  if(isObj(o.data) && ('name' in o.data || 'description' in o.data || 'first_mes' in o.data || 'persona' in o.data)) return true;
+  if('name' in o && ('description' in o || 'first_mes' in o || 'personality' in o || 'mes_example' in o || 'scenario' in o || 'context' in o || 'greeting' in o || 'persona' in o)) return true;
+  if('char_name' in o || 'char_persona' in o || 'char_greeting' in o) return true;
+  if('participant__name' in o || ('greeting' in o && ('definition' in o || 'long_description' in o))) return true;
+  // BYAF character JSON
+  if('displayName' in o && ('persona' in o || 'scenario' in o || 'firstMessage' in o)) return true;
+  return false;
+}
+
+function isBookLike(o){
+  if(!isObj(o) || isCardLike(o)) return false;
+  if('entries' in o && (Array.isArray(o.entries) || isObj(o.entries))) return true;
+  // NovelAI lorebook format
+  if('lorebookVersion' in o && Array.isArray(o.entries)) return true;
+  return false;
+}
+
+function sniffImageMime(u8){
+  if(!u8 || u8.length < 12) return null;
+  if(u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4E && u8[3] === 0x47) return 'image/png';
+  if(u8[0] === 0xFF && u8[1] === 0xD8) return 'image/jpeg';
+  if(latin1(u8.subarray(0, 4)) === 'RIFF' && latin1(u8.subarray(8, 12)) === 'WEBP') return 'image/webp';
+  if(latin1(u8.subarray(0, 4)) === 'GIF8') return 'image/gif';
+  return null;
+}
+
+async function analyze(file){
+  var u8 = await readFileBytes(file);
+  var info = {
+    file: {name: file.name || '(из буфера)', size: file.size || u8.length, mime: file.type || '—', modified: file.lastModified},
+    format: 'Неизвестный', props: [], chunks: [], texts: [], exif: [], xmp: [], notes: [],
+    trailing: null, preview: null, width: null, height: null, hasAlpha: false,
+    extAssets: [], zipImages: {}, bytes: u8
+  };
+  var sig = latin1(u8.subarray(0, 12));
+  var isPNG = u8[0] === 0x89 && sig.slice(1, 4) === 'PNG';
+  var isJPG = u8[0] === 0xFF && u8[1] === 0xD8;
+  var isWEBP = sig.indexOf('RIFF') === 0 && sig.slice(8, 12) === 'WEBP';
+  var isGIF = sig.indexOf('GIF8') === 0;
+  var isZIP = sig.indexOf('PK\x03\x04') === 0;
+  var imgLike = isPNG || isJPG || isWEBP || isGIF;
+
+  try{
+    if(isPNG) await parsePNG(u8, info);
+    else if(isJPG) await parseJPEG(u8, info);
+    else if(isWEBP) await parseWebP(u8, info);
+    else if(isGIF) parseGIF(u8, info);
+    else if(isZIP) await parseZip(u8, info);
+    else {
+      var txt = null;
+      try{ txt = utf8strict(u8); }catch(e){}
+      if(txt !== null && /^\s*[\[{]/.test(txt.replace(/^\uFEFF/, ''))){
+        info.format = 'JSON';
+        info.texts.push({src: 'JSON-файл', key: '(файл целиком)', value: txt, enc: 'utf-8', hideRaw: true});
+      } else if(txt !== null && txt.length && printable(txt) > 0.94){
+        info.format = 'Текстовый файл (YAML / TXT)';
+        info.texts.push({src: 'Текстовый файл', key: '(файл целиком)', value: txt, enc: 'utf-8', hideRaw: true});
+      } else {
+        var hexSig = [];
+        for(var si = 0; si < Math.min(8, u8.length); si++){
+          var hs = u8[si].toString(16);
+          hexSig.push(hs.length < 2 ? '0' + hs : hs);
+        }
+        info.format = 'Не распознан (сигнатура: ' + hexSig.join(' ') + ')';
+        info.notes.push('Формат не распознан — выполнен глубокий поиск встроенных данных.');
+      }
+    }
+  }catch(e){
+    info.notes.push('Ошибка при разборе структуры: ' + e.message);
+  }
+
+  if(!info.preview && (imgLike || /^image\//.test(file.type || ''))){
+    info.preview = {url: URL.createObjectURL(file)};
+  }
+
+  // Optional NovelAI Stealth PNG check (when PNG has alpha)
+  if(isPNG && info.hasAlpha && info.preview && info.width && info.height){
+    await tryStealthPNG(info.preview.url, info.width, info.height, info);
+  }
+
+  // Decode all text chunks (and extract V3 PNG chara-ext-asset_ images!)
+  for(var ti = 0; ti < info.texts.length; ti++){
+    var t = info.texts[ti];
+    if(t.key.indexOf('chara-ext-asset_') === 0){
+      t.asset = true;
+      t.decoded = {json: null, text: '', steps: []};
+      var ab = b64decode(t.value);
+      var am = sniffImageMime(ab);
+      if(ab && am){
+        var aurl = URL.createObjectURL(new Blob([ab], {type: am}));
+        info.extAssets.push({key: t.key, path: t.key.replace(/^chara-ext-asset_:?/, ''), mime: am, size: ab.length, url: aurl});
+      } else {
+        info.extAssets.push({key: t.key, path: t.key.replace(/^chara-ext-asset_:?/, ''), mime: 'binary', size: ab ? ab.length : 0, url: null});
+      }
+      continue;
+    }
+    t.decoded = await decodeAny(t.value);
+  }
+
+  var cands = [];
+  function collect(){
+    cands = [];
+    for(var i = 0; i < info.texts.length; i++){
+      var tx = info.texts[i];
+      var j = tx.decoded && tx.decoded.json;
+      if(j && (isCardLike(j) || isBookLike(j))){
+        cands.push({
+          src: tx.src, key: tx.key, json: j, steps: tx.decoded.steps,
+          raw: tx.value, type: isBookLike(j) ? 'book' : 'card'
+        });
+      }
+    }
+  }
+  collect();
+
+  if(!cands.length){
+    var found = deepScan(u8);
+    for(var fi = 0; fi < found.length; fi++){
+      found[fi].decoded = await decodeAny(found[fi].value);
+      found[fi].deep = true;
+      info.texts.push(found[fi]);
+    }
+    if(found.length) collect();
+  }
+
+  function rankKey(k){
+    var lk = String(k).toLowerCase();
+    if(lk === 'ccv3') return 0;
+    if(lk === 'chara') return 1;
+    if(/(^|\/)card\.json$/.test(lk)) return 2;
+    return 3;
+  }
+  cands.sort(function(a, b){ return rankKey(a.key) - rankKey(b.key); });
+  info.cands = cands;
+  info.sha = await sha256(u8);
+  return info;
+}
+
+/* ===================== Lightbox ===================== */
+var lbEl = $('#lightbox'), lbImg = $('#lbImg'), lbCap = $('#lbCaption');
+function openLightbox(url, caption){
+  if(!url) return;
+  lbImg.src = url;
+  lbCap.textContent = caption || '';
+  lbEl.classList.add('on');
+}
+function closeLightbox(){ lbEl.classList.remove('on'); }
+$('#lbClose').addEventListener('click', closeLightbox);
+lbEl.addEventListener('click', function(e){ if(e.target === lbEl) closeLightbox(); });
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeLightbox(); });
+
+/* ===================== UI Building Blocks ===================== */
+function sec(id, title, badges){
+  var s = el('section', {class: 'panel', id: id});
+  s.appendChild(el('h2', null, title, badges || null));
+  return s;
+}
+function badge(t, c){ return el('span', {class: 'badge' + (c ? ' ' + c : ''), text: t}); }
+function chips(a){
+  return el('span', null, toArr(a).map(function(x){
+    return el('span', {class: 'chip', text: typeof x === 'string' ? x : JSON.stringify(x)});
+  }));
+}
+function kv(rows){
+  var t = el('table', {class: 'kv'});
+  for(var i = 0; i < rows.length; i++){
+    var r = rows[i];
+    if(r[1] === null || r[1] === undefined) continue;
+    t.appendChild(el('tr', null,
+      el('th', null, r[0], r[2] ? el('div', {class: 'mut mono', style: 'font-size:11px', text: r[2]}) : null),
+      el('td', null, (r[1] && r[1].nodeType) ? r[1] : String(r[1]))
+    ));
+  }
+  return t;
+}
+function leaf(k, v){
+  var d = el('div', {class: 'lf'});
+  if(k !== undefined) d.append(el('span', {class: 'k', text: k}), ': ');
+  if(typeof v === 'string'){
+    if(/^data:image\//.test(v)){
+      var im = el('img', {class: 'thumb', src: v, loading: 'lazy'});
+      im.addEventListener('click', function(){ openLightbox(v, k || 'data:image'); });
+      d.append(el('span', {class: 's', text: '"data:image… (' + fmtBytes(v.length) + ')"'}), im);
+    } else if(v.length > 120 || v.indexOf('\n') >= 0){
+      d.append(el('span', {class: 'sv', text: v}));
+    } else {
+      d.append(el('span', {class: 's', text: '"' + v + '"'}));
+    }
+  } else if(typeof v === 'number'){
+    d.append(el('span', {class: 'n', text: String(v)}));
+  } else {
+    d.append(el('span', {class: 'b', text: String(v)}));
+  }
+  return d;
+}
+function tree(v, k, open){
+  if(v !== null && typeof v === 'object'){
+    var ks = Object.keys(v);
+    if(!ks.length){
+      return el('div', {class: 'lf'}, k !== undefined ? el('span', {class: 'k', text: k + ': '}) : null, Array.isArray(v) ? '[]' : '{}');
+    }
+    var det = el('details', {class: 'tr', open: open ? true : null});
+    det.appendChild(el('summary', null,
+      k !== undefined ? el('span', {style: 'color:#9cc2ff', text: k + ': '}) : null,
+      Array.isArray(v) ? 'Array(' + ks.length + ')' : 'Object{' + ks.length + '}'
+    ));
+    var ind = el('div', {class: 'ind'});
+    var built = false;
+    function build(){
+      if(built) return;
+      built = true;
+      for(var i = 0; i < ks.length; i++) ind.appendChild(tree(v[ks[i]], ks[i], false));
+    }
+    det.appendChild(ind);
+    if(open) build();
+    else det.addEventListener('toggle', function(){ if(det.open) build(); });
+    det._build = build;
+    return det;
+  }
+  return leaf(k, v);
+}
+function valNode(v){
+  if(v !== null && typeof v === 'object') return tree(v, undefined, true);
+  if(typeof v === 'string' && (v.length > 200 || v.indexOf('\n') >= 0)){
+    return el('div', {class: 'bb', style: 'padding:6px 0;max-height:220px', text: v});
+  }
+  return el('span', {text: String(v)});
+}
+
+function textBlock(title, key, val, opt){
+  opt = opt || {};
+  var box = el('div', {class: 'blk', 'data-searchable': '1'});
+  var isStr = typeof val === 'string';
+  var txt = isStr ? val : JSON.stringify(val, null, 2);
+  var chars = txt.length;
+  var words = (txt.match(/\S+/g) || []).length;
+  var body = el('div', {class: 'bb'});
+  if(isStr) body.append.apply(body, macroNodes(val));
+  else body.appendChild(tree(val, undefined, true));
+
+  var bs = el('div', {class: 'bs', text: chars + ' симв · ' + words + ' сл · ≈' + estTokens(txt) + ' ток.' + (opt.note ? ' · ' + opt.note : '')});
+  var head = el('div', {class: 'bh'}, el('div', {class: 'bt'}, title, el('code', {text: key})), bs);
+
+  if(opt.preview && isStr){
+    var b = el('button', {class: 'btn sm', type: 'button', text: 'Предпросмотр HTML'});
+    var on = false, fr = null;
+    b.addEventListener('click', function(){
+      on = !on;
+      if(on){
+        var isHtml = /<\/?[a-z][\s\S]*>/i.test(val);
+        var doc = '<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="script-src \'none\'"><base target=_blank><style>body{font:14px/1.5 system-ui,sans-serif;margin:12px;color:#222;word-break:break-word}img{max-width:100%}pre{white-space:pre-wrap}</style>' + (isHtml ? val : '<pre>' + esc(val) + '</pre>');
+        fr = el('iframe', {class: 'prev', sandbox: '', srcdoc: doc});
+        body.style.display = 'none';
+        box.appendChild(fr);
+        b.textContent = 'Показать текст';
+      } else {
+        if(fr) fr.remove();
+        body.style.display = '';
+        b.textContent = 'Предпросмотр HTML';
+      }
+    });
+    head.appendChild(b);
+  }
+  head.appendChild(copyBtn(txt));
+  box.append(head, body);
+  return box;
+}
+
+/* ===================== Hero Banner (Image First!) ===================== */
+function renderHero(info, activeCand, onTab){
+  var s = sec('sec-hero', 'Изображение и обзор');
+  var grid = el('div', {class: 'hero-grid'});
+
+  // Left: prominent image preview
+  var imgBox = el('div', {class: 'hero-img-box'});
+  if(info.preview && info.preview.url){
+    var im = el('img', {class: 'hero-img', src: info.preview.url, alt: info.file.name});
+    imgBox.appendChild(im);
+    imgBox.appendChild(el('span', {class: 'hero-zoom-hint', text: '🔍 Увеличить'}));
+    imgBox.addEventListener('click', function(){
+      openLightbox(info.preview.url, info.file.name + (info.width ? ' (' + info.width + '×' + info.height + ')' : ''));
+    });
+  } else {
+    imgBox.style.cursor = 'default';
+    imgBox.appendChild(el('div', {class: 'mut', style: 'padding:30px;text-align:center', text: 'Предпросмотр изображения недоступен для данного типа файла'}));
+  }
+
+  // Right: title, badges, stats, actions
+  var right = el('div');
+  var cardName = info.file.name;
+  var badgeRow = el('div', {class: 'row', style: 'margin:6px 0 10px'});
+  var stats = [
+    {l: 'Формат', v: info.format},
+    {l: 'Размер файла', v: fmtBytes(info.file.size)}
+  ];
+  if(info.width && info.height){
+    stats.push({l: 'Разрешение', v: info.width + ' × ' + info.height + ' px'});
+  }
+
+  if(activeCand){
+    var root = activeCand.json;
+    var hasData = isObj(root.data);
+    var d = hasData ? root.data : root;
+    var nm = d.name || d.char_name || d.character_name || d.participant__name || d.displayName || root.name;
+    if(typeof nm === 'string' && nm.trim()) cardName = nm.trim();
+
+    if(activeCand.type === 'book'){
+      badgeRow.appendChild(badge('Лорбук / World Info', 'ok'));
+    } else {
+      var spec = root.spec;
+      var kind = spec === 'chara_card_v3' ? 'Card V3'
+               : spec === 'chara_card_v2' ? 'Card V2'
+               : hasData ? ('data-обёртка (' + (spec || '?') + ')')
+               : ('displayName' in root ? 'BYAF / Backyard AI'
+               : ('participant__name' in root ? 'Character.AI' : 'Card V1 / Legacy'));
+      badgeRow.appendChild(badge(kind, 'ok'));
+      if(root.spec_version) badgeRow.appendChild(badge('v' + root.spec_version));
+      var ext = isObj(d.extensions) ? d.extensions : {};
+      if(ext.chub || (Array.isArray(d.source) && d.source.some(function(x){ return /chub\.ai|characterhub/i.test(x); })) || root.chub) badgeRow.appendChild(badge('Chub.ai', 'pur'));
+      if(ext.risuai || ext.risu || d.risuai) badgeRow.appendChild(badge('RisuAI', 'pur'));
+      if(ext.agnai || ext['agnai/voice']) badgeRow.appendChild(badge('Agnai', 'pur'));
+      if(ext.pygmalion_id || 'char_persona' in root) badgeRow.appendChild(badge('Pygmalion', 'pur'));
+      if('talkativeness' in ext || 'fav' in ext || 'depth_prompt' in ext || 'world' in ext || 'create_date' in root) badgeRow.appendChild(badge('SillyTavern', 'pur'));
+      if('displayName' in root) badgeRow.appendChild(badge('Backyard AI', 'pur'));
+      if(activeCand.src.indexOf('Глубокий') === 0) badgeRow.appendChild(badge('глубокий поиск', 'warn'));
+
+      var permFields = [d.description, d.char_persona, d.persona, d.context, d.personality, d.scenario, d.world_scenario, d.system_prompt, d.post_history_instructions]
+        .filter(function(x){ return typeof x === 'string'; }).join('\n');
+      var greetText = [d.first_mes, d.char_greeting, d.greeting, d.firstMessage, d.mes_example, d.example_dialogue]
+        .filter(function(x){ return typeof x === 'string'; }).join('\n');
+      var permTok = estTokens(permFields);
+      var totTok = permTok + estTokens(greetText);
+      stats.push({l: 'Постоянные токены', v: '≈ ' + permTok});
+      stats.push({l: 'Всего (с прив./прим.)', v: '≈ ' + totTok});
+      if(isObj(d.character_book) && d.character_book.entries){
+        var ec = Array.isArray(d.character_book.entries) ? d.character_book.entries.length : Object.keys(d.character_book.entries).length;
+        stats.push({l: 'Лорбук', v: ec + ' зап.'});
+      }
+      if(Array.isArray(d.alternate_greetings) && d.alternate_greetings.length){
+        stats.push({l: 'Альт. приветствия', v: String(d.alternate_greetings.length)});
+      }
+    }
+  } else {
+    badgeRow.appendChild(badge('Обычное изображение / без карточки', 'warn'));
+  }
+
+  right.appendChild(el('div', {class: 'hero-title', text: cardName}));
+  right.appendChild(el('div', {class: 'hero-sub', text: info.file.name + (info.preview && info.preview.note ? ' · ' + info.preview.note : '')}));
+  right.appendChild(badgeRow);
+
+  var sg = el('div', {class: 'stat-grid'});
+  for(var i = 0; i < stats.length; i++){
+    sg.appendChild(el('div', {class: 'stat-box'},
+      el('div', {class: 'sl', text: stats[i].l}),
+      el('div', {class: 'sv', text: stats[i].v})
+    ));
+  }
+  right.appendChild(sg);
+
+  // Quick actions
+  var acts = el('div', {class: 'row', style: 'margin-top:10px'});
+  if(activeCand){
+    var cardJsonStr = function(){ return JSON.stringify(activeCand.json, null, 2); };
+    acts.appendChild(copyBtn(cardJsonStr, 'Копировать JSON карточки'));
+    acts.appendChild(dlBtn((cardName.replace(/[\\/:*?"<>|]/g, '_') || 'card') + '.json', cardJsonStr, 'Скачать карточку .json'));
+  }
+  acts.appendChild(dlBtn(info.file.name.replace(/\.[^.]+$/, '') + '_meta.json', function(){ return JSON.stringify(buildReport(info), null, 2); }, 'Скачать полный отчёт'));
+  var jumpJson = el('a', {class: 'btn sm', href: '#sec-json', text: 'Полный JSON ↓'});
+  acts.appendChild(jumpJson);
+  right.appendChild(acts);
+
+  // Tabs if multiple card variants exist (e.g., both ccv3 and chara)
+  if(info.cands.length > 1){
+    right.appendChild(el('div', {class: 'infobox', style: 'margin-top:12px', text: 'В файле найдено вариантов карточки: ' + info.cands.length + '. По спецификации CCv3 приоритет у «ccv3», затем «chara». Переключайтесь вкладками:'}));
+    var tabs = el('div', {class: 'tabs'});
+    for(var ti = 0; ti < info.cands.length; ti++){
+      (function(idx){
+        var x = info.cands[idx];
+        var t = el('button', {
+          class: 'tab' + (x === activeCand ? ' on' : ''),
+          type: 'button',
+          text: x.key + ' · ' + x.src + (x.steps.length ? ' (' + x.steps.join('→') + ')' : '')
+        });
+        t.addEventListener('click', function(){ onTab(idx); });
+        tabs.appendChild(t);
+      })(ti);
+    }
+    right.appendChild(tabs);
+  }
+
+  grid.append(imgBox, right);
+  s.appendChild(grid);
+  return s;
+}
+
+/* ===================== Card Rendering ===================== */
+var V1KEYS = ['name','description','personality','scenario','first_mes','mes_example'];
+
+function renderCard(c, info){
+  var out = document.createDocumentFragment();
+  var root = c.json;
+
+  if(c.type === 'book'){
+    out.appendChild(renderBook(root, 'Лорбук / World Info (отдельный файл)', 'sec-book'));
+    return out;
+  }
+
+  var hasData = isObj(root.data);
+  var d = hasData ? root.data : root;
+  var used = {}, empties = [], warns = [];
+
+  function get(){
+    for(var i = 0; i < arguments.length; i++){
+      var n = arguments[i];
+      if(d[n] !== undefined && d[n] !== null){ used[n] = true; return d[n]; }
+    }
+    for(var j = 0; j < arguments.length; j++){
+      if(arguments[j] in d) used[arguments[j]] = true;
+    }
+    return undefined;
+  }
+
+  var spec = root.spec, specVer = root.spec_version;
+  var F = {};
+  F.name = get('name', 'char_name', 'character_name', 'participant__name', 'displayName');
+  F.nickname = get('nickname');
+  F.title = get('title', 'tagline', 'short_description', 'summary');
+  F.description = get('description', 'char_persona', 'persona', 'context', 'long_description');
+  F.personality = get('personality');
+  F.scenario = get('scenario', 'world_scenario');
+  F.first_mes = get('first_mes', 'char_greeting', 'greeting', 'firstMessage');
+  F.mes_example = get('mes_example', 'example_dialogue', 'example_dialog', 'definition', 'exampleDialogue');
+  F.alt = get('alternate_greetings', 'alternateGreetings');
+  F.group = get('group_only_greetings');
+  F.notes = get('creator_notes', 'creatorcomment', 'creator_comment', 'author_notes');
+  F.notesML = get('creator_notes_multilingual');
+  F.sys = get('system_prompt', 'basePrompt');
+  F.post = get('post_history_instructions', 'jailbreak');
+  F.tags = get('tags');
+  F.creator = get('creator', 'author');
+  F.ver = get('character_version', 'version');
+  F.source = get('source');
+  F.cdate = get('creation_date', 'create_date', 'createdAt');
+  F.mdate = get('modification_date', 'updatedAt');
+  F.assets = get('assets');
+  F.book = get('character_book', 'lorebook', 'world_info');
+  F.ext = get('extensions');
+  var ext = isObj(F.ext) ? F.ext : {};
+
+  if(hasData){
+    for(var vi = 0; vi < V1KEYS.length; vi++){
+      var vk = V1KEYS[vi];
+      if(root[vk] !== undefined && d[vk] !== undefined && root[vk] !== d[vk]){
+        warns.push('Поле «' + vk + '» в корне JSON отличается от data.' + vk + ' (новые клиенты читают data, старые — корень).');
+      }
+    }
+  }
+  if(info.cands.length > 1){
+    var c0 = info.cands[0], c1 = info.cands[1];
+    if(c0 && c1 && c0.key === 'ccv3' && c1.key === 'chara'){
+      var d0 = isObj(c0.json.data) ? c0.json.data : c0.json;
+      var d1 = isObj(c1.json.data) ? c1.json.data : c1.json;
+      if(d0.description !== d1.description || d0.first_mes !== d1.first_mes){
+        warns.push('Содержимое чанков «ccv3» и «chara» различается! Проверьте обе вкладки выше.');
+      }
+    }
+  }
+
+  // Main Card Blocks
+  var main = sec('sec-main', 'Карточка персонажа (по блокам)');
+  for(var wi = 0; wi < warns.length; wi++){
+    main.appendChild(el('div', {class: 'warnbox', text: '⚠ ' + warns[wi]}));
+  }
+
+  function addB(title, key, val, opt){
+    if(val === undefined){ empties.push(key + ' (нет)'); return; }
+    if(val === '' || (Array.isArray(val) && !val.length)){ empties.push(key + ' (пусто)'); return; }
+    main.appendChild(textBlock(title, key, val, opt));
+  }
+
+  addB('Имя', 'name', F.name);
+  addB('Псевдоним (заменяет {{char}} в V3)', 'nickname', F.nickname);
+  addB('Заголовок / краткое описание', 'title', F.title);
+  addB('Описание', 'description', F.description);
+  addB('Личность', 'personality', F.personality);
+  addB('Сценарий', 'scenario', F.scenario);
+  addB('Первое сообщение (Приветствие)', 'first_mes', F.first_mes);
+  addB('Примеры диалогов', 'mes_example', F.mes_example);
+
+  if(Array.isArray(F.alt) && F.alt.length){
+    main.appendChild(el('h3', null, 'Альтернативные приветствия (' + F.alt.length + ')'));
+    for(var ai = 0; ai < F.alt.length; ai++){
+      main.appendChild(textBlock('Альтернативное приветствие #' + (ai + 1), 'alternate_greetings[' + ai + ']', F.alt[ai]));
+    }
+  } else {
+    addB('Альтернативные приветствия', 'alternate_greetings', F.alt);
+  }
+
+  if(Array.isArray(F.group) && F.group.length){
+    main.appendChild(el('h3', null, 'Приветствия только для групповых чатов (' + F.group.length + ')'));
+    for(var gi = 0; gi < F.group.length; gi++){
+      main.appendChild(textBlock('Групповое приветствие #' + (gi + 1), 'group_only_greetings[' + gi + ']', F.group[gi]));
+    }
+  } else {
+    addB('Групповые приветствия (V3)', 'group_only_greetings', F.group);
+  }
+
+  addB('Системный промпт (Main Prompt override)', 'system_prompt', F.sys);
+  addB('Инструкции после истории (Jailbreak / Post-History)', 'post_history_instructions', F.post);
+
+  var dp = ext.depth_prompt;
+  if(isObj(dp) && (dp.prompt || dp.depth !== undefined)){
+    main.appendChild(textBlock(
+      'Depth Prompt (Character\'s Note)',
+      'extensions.depth_prompt.prompt',
+      String(defVal(dp.prompt, '')),
+      {note: 'глубина ' + defVal(dp.depth, '—') + ' · роль ' + defVal(dp.role, '—')}
+    ));
+  }
+
+  addB('Заметки автора', 'creator_notes', F.notes, {preview: true});
+  if(isObj(F.notesML)){
+    var mlKeys = Object.keys(F.notesML);
+    for(var mi = 0; mi < mlKeys.length; mi++){
+      var lk = mlKeys[mi];
+      main.appendChild(textBlock('Заметки автора [' + lk + ']', 'creator_notes_multilingual.' + lk, F.notesML[lk], {preview: true}));
+    }
+  }
+
+  if(!main.querySelector('.blk')){
+    main.appendChild(el('p', {class: 'mut', text: 'Текстовых блоков в карточке не обнаружено.'}));
+  }
+  if(empties.length){
+    main.appendChild(el('div', {class: 'empties'}, 'Пустые / отсутствующие стандартные поля: ', empties.map(function(e){ return el('span', {class: 'chip', text: e}); })));
+  }
+  out.appendChild(main);
+
+  // Service metadata
+  var meta = sec('sec-meta', 'Служебные данные карточки');
+  var rows = [];
+  rows.push(['Источник в файле', c.src + ' · ключ «' + c.key + '»' + (c.steps.length ? ' · декодирование: ' + c.steps.join(' → ') : ''), 'source chunk']);
+  rows.push(['Создатель', F.creator !== undefined ? (String(F.creator) || '(пусто)') : null, 'creator']);
+  rows.push(['Версия персонажа', F.ver !== undefined ? (String(F.ver) || '(пусто)') : null, 'character_version']);
+  rows.push(['Теги', Array.isArray(F.tags) ? (F.tags.length ? chips(F.tags) : '(пусто)') : (F.tags !== undefined ? String(F.tags) : null), 'tags']);
+  if(F.source !== undefined){
+    var srcNode = Array.isArray(F.source)
+      ? el('div', null, F.source.map(function(s){
+          return /^https?:\/\//.test(s)
+            ? el('div', null, el('a', {href: s, target: '_blank', rel: 'noopener noreferrer', text: s}))
+            : el('div', {text: String(s)});
+        }))
+      : String(F.source);
+    rows.push(['Источник (source)', srcNode, 'source']);
+  }
+  rows.push(['Дата создания', F.cdate !== undefined ? fmtDate(F.cdate) : null, 'creation_date']);
+  rows.push(['Дата изменения', F.mdate !== undefined ? fmtDate(F.mdate) : null, 'modification_date']);
+  rows.push(['spec', spec !== undefined ? String(spec) : null, 'spec']);
+  rows.push(['spec_version', specVer !== undefined ? String(specVer) : null, 'spec_version']);
+  if('talkativeness' in ext) rows.push(['Болтливость', String(ext.talkativeness), 'extensions.talkativeness']);
+  if('fav' in ext) rows.push(['Избранный', String(ext.fav), 'extensions.fav']);
+  if('world' in ext) rows.push(['Привязанный World Info', String(ext.world || '(нет)'), 'extensions.world']);
+  if(ext.chub && ext.chub.full_path){
+    rows.push(['Chub.ai: страница', el('a', {href: 'https://chub.ai/characters/' + ext.chub.full_path, target: '_blank', rel: 'noopener noreferrer', text: ext.chub.full_path}), 'extensions.chub.full_path']);
+  }
+  if(ext.chub && ext.chub.id !== undefined) rows.push(['Chub.ai: ID', String(ext.chub.id), 'extensions.chub.id']);
+  meta.appendChild(kv(rows));
+  out.appendChild(meta);
+
+  // V3 Assets / Embedded PNG assets / CHARX images
+  var hasV3Assets = Array.isArray(F.assets) && F.assets.length;
+  var hasPngAssets = info.extAssets && info.extAssets.length;
+  var zipImgKeys = Object.keys(info.zipImages || {});
+  if(hasV3Assets || hasPngAssets || zipImgKeys.length){
+    var asec = sec('sec-assets', 'Ассеты (V3 / CHARX / PNG)');
+    if(hasV3Assets){
+      asec.appendChild(el('h3', {text: 'Список assets[] из карточки (' + F.assets.length + ')'}));
+      var w = el('div', {class: 'tblwrap'});
+      var t = el('table', {class: 'grid'});
+      t.appendChild(el('tr', null, ['type', 'name', 'ext', 'uri'].map(function(h){ return el('th', {text: h}); })));
+      for(var asi = 0; asi < F.assets.length; asi++){
+        var a = F.assets[asi] || {};
+        var u = String(a.uri || '');
+        var uriCell = el('td', {class: 'mono', style: 'word-break:break-all'});
+        if(u.indexOf('data:') === 0){
+          uriCell.appendChild(document.createTextNode('data-URI (' + fmtBytes(u.length) + ')'));
+          if(/^data:image\//.test(u)){
+            (function(url, nm){
+              var im = el('img', {class: 'thumb', src: url});
+              im.addEventListener('click', function(){ openLightbox(url, nm); });
+              uriCell.appendChild(im);
+            })(u, a.name || 'asset');
+          }
+        } else if(u.indexOf('embeded://') === 0 || u.indexOf('embedded://') === 0){
+          var pth = u.replace(/^embed+ed:\/\//, '');
+          uriCell.appendChild(document.createTextNode(u));
+          var zi = info.zipImages[pth];
+          if(zi){
+            (function(url, nm){
+              var im = el('img', {class: 'thumb', src: url});
+              im.addEventListener('click', function(){ openLightbox(url, nm); });
+              uriCell.appendChild(im);
+            })(zi.url, pth);
+          }
+        } else {
+          uriCell.textContent = u;
+        }
+        t.appendChild(el('tr', null, el('td', {text: a.type || ''}), el('td', {text: a.name || ''}), el('td', {text: a.ext || ''}), uriCell));
+      }
+      w.appendChild(t);
+      asec.appendChild(w);
+    }
+    if(hasPngAssets){
+      asec.appendChild(el('h3', {text: 'Встроенные PNG-ассеты chara-ext-asset_ (' + info.extAssets.length + ')'}));
+      var ag = el('div', {class: 'asset-grid'});
+      for(var pi = 0; pi < info.extAssets.length; pi++){
+        (function(ea){
+          var card = el('div', {class: 'asset-card'});
+          if(ea.url){
+            var im = el('img', {src: ea.url, alt: ea.path});
+            im.addEventListener('click', function(){ openLightbox(ea.url, ea.path); });
+            card.appendChild(im);
+          }
+          card.appendChild(el('div', {class: 'mono', style: 'font-size:11.5px;word-break:break-all', text: ea.path || ea.key}));
+          card.appendChild(el('div', {class: 'mut', style: 'font-size:11.5px', text: ea.mime + ' · ' + fmtBytes(ea.size)}));
+          ag.appendChild(card);
+        })(info.extAssets[pi]);
+      }
+      asec.appendChild(ag);
+    }
+    if(zipImgKeys.length && !hasV3Assets){
+      asec.appendChild(el('h3', {text: 'Изображения в архиве (' + zipImgKeys.length + ')'}));
+      var zg = el('div', {class: 'asset-grid'});
+      for(var zi2 = 0; zi2 < zipImgKeys.length; zi2++){
+        (function(zimg){
+          var card = el('div', {class: 'asset-card'});
+          var im = el('img', {src: zimg.url, alt: zimg.name});
+          im.addEventListener('click', function(){ openLightbox(zimg.url, zimg.name); });
+          card.append(im, el('div', {class: 'mono', style: 'font-size:11.5px;word-break:break-all', text: zimg.name}), el('div', {class: 'mut', style: 'font-size:11.5px', text: fmtBytes(zimg.size)}));
+          zg.appendChild(card);
+        })(info.zipImages[zipImgKeys[zi2]]);
+      }
+      asec.appendChild(zg);
+    }
+    out.appendChild(asec);
+  }
+
+  // Embedded Lorebook
+  if(F.book !== undefined && F.book !== null){
+    if(isObj(F.book)) out.appendChild(renderBook(F.book, 'Лорбук персонажа (character_book)', 'sec-book'));
+    else {
+      var bs = sec('sec-book', 'Лорбук');
+      bs.appendChild(valNode(F.book));
+      out.appendChild(bs);
+    }
+  }
+
+  // Extensions (with nice view for SillyTavern regex_scripts!)
+  if(F.ext !== undefined){
+    var es = sec('sec-ext', 'Расширения (extensions)');
+    if(isObj(F.ext) && !Object.keys(F.ext).length){
+      es.appendChild(el('p', {class: 'mut', text: 'Пусто: {}'}));
+    } else {
+      if(Array.isArray(ext.regex_scripts) && ext.regex_scripts.length){
+        es.appendChild(el('h3', {text: 'SillyTavern Regex-скрипты (' + ext.regex_scripts.length + ')'}));
+        var rw = el('div', {class: 'tblwrap'});
+        var rt = el('table', {class: 'grid'});
+        rt.appendChild(el('tr', null, ['Название', 'Паттерн (findRegex)', 'Замена (replaceString)', 'Статус'].map(function(h){ return el('th', {text: h}); })));
+        for(var ri = 0; ri < ext.regex_scripts.length; ri++){
+          var rs = ext.regex_scripts[ri] || {};
+          rt.appendChild(el('tr', null,
+            el('td', {text: rs.scriptName || '(без имени)'}),
+            el('td', {class: 'mono', text: rs.findRegex || ''}),
+            el('td', {class: 'mono', style: 'white-space:pre-wrap', text: rs.replaceString || ''}),
+            el('td', null, rs.disabled ? badge('выкл', 'err') : badge('вкл', 'ok'))
+          ));
+        }
+        rw.appendChild(rt);
+        es.appendChild(rw);
+      }
+      es.appendChild(el('h3', {text: 'Полное дерево extensions'}));
+      es.appendChild(el('p', {class: 'mut', text: 'Данные приложений (SillyTavern, Chub.ai, RisuAI, Agnai и др.) — «как есть».'}));
+      es.appendChild(tree(F.ext, undefined, true));
+    }
+    out.appendChild(es);
+  }
+
+  // Any remaining unknown / extra fields
+  var restD = Object.keys(d).filter(function(k){ return !used[k]; });
+  var knownRoot = {spec:1, spec_version:1, data:1, name:1, description:1, personality:1, scenario:1, first_mes:1, mes_example:1};
+  var restRoot = hasData ? Object.keys(root).filter(function(k){ return !knownRoot[k]; }) : [];
+  if(restD.length || restRoot.length){
+    var os = sec('sec-other', 'Прочие поля (нестандартные / дополнительные)');
+    function oneField(src, k){
+      return typeof src[k] === 'string'
+        ? textBlock(k, k, src[k])
+        : el('div', {class: 'blk'}, el('div', {class: 'bh'}, el('div', {class: 'bt', text: k})), el('div', {class: 'bb'}, valNode(src[k])));
+    }
+    if(restD.length){
+      os.appendChild(el('h3', {text: hasData ? 'Внутри data' : 'В корне JSON'}));
+      for(var rd = 0; rd < restD.length; rd++) os.appendChild(oneField(d, restD[rd]));
+    }
+    if(restRoot.length){
+      os.appendChild(el('h3', {text: 'Поля в корне JSON (рядом с data)'}));
+      for(var rr = 0; rr < restRoot.length; rr++) os.appendChild(oneField(root, restRoot[rr]));
+    }
+    out.appendChild(os);
+  }
+
+  return out;
+}
+
+function renderBook(book, title, id){
+  var s = sec(id, title);
+  var entries = Array.isArray(book.entries) ? book.entries : Object.values(book.entries || {});
+  var activeCnt = 0, constCnt = 0, totalTok = 0;
+  for(var ci = 0; ci < entries.length; ci++){
+    var ce = entries[ci];
+    if(!isObj(ce)) continue;
+    var en = ce.enabled !== undefined ? ce.enabled : (ce.disable !== undefined ? !ce.disable : true);
+    if(en) activeCnt++;
+    if(ce.constant) constCnt++;
+    if(typeof ce.content === 'string') totalTok += estTokens(ce.content);
+  }
+
+  var rows = [
+    ['Название', book.name, 'name'],
+    ['Описание', book.description, 'description'],
+    ['Глубина сканирования', book.scan_depth, 'scan_depth'],
+    ['Бюджет токенов', book.token_budget, 'token_budget'],
+    ['Рекурсивное сканирование', book.recursive_scanning, 'recursive_scanning'],
+    ['Статистика записей', entries.length + ' всего · ' + activeCnt + ' активных · ' + constCnt + ' constant · ≈' + totalTok + ' ток.']
+  ].filter(function(r){ return r[1] !== undefined && r[1] !== null; })
+   .map(function(r){ return [r[0], String(r[1] === '' ? '(пусто)' : r[1]), r[2]]; });
+  s.appendChild(kv(rows));
+
+  var knownBook = {name:1, description:1, scan_depth:1, token_budget:1, recursive_scanning:1, entries:1};
+  var rest = Object.keys(book).filter(function(k){ return !knownBook[k]; });
+  if(rest.length){
+    s.appendChild(el('h3', {text: 'Остальные поля лорбука'}));
+    for(var rk = 0; rk < rest.length; rk++){
+      s.appendChild(el('div', {class: 'blk'}, el('div', {class: 'bh'}, el('div', {class: 'bt', text: rest[rk]})), el('div', {class: 'bb'}, valNode(book[rest[rk]]))));
+    }
+  }
+
+  s.appendChild(el('h3', {text: 'Записи лорбука (' + entries.length + ')'}));
+  var filterIn = null;
+  var listWrap = el('div');
+  if(entries.length > 5){
+    filterIn = el('input', {type: 'search', class: 'lb-filter', placeholder: 'Фильтр записей по ключам, названию или тексту…'});
+    s.appendChild(filterIn);
+  }
+
+  var mainKeys = {content:1, keys:1, key:1, secondary_keys:1, keysecondary:1, comment:1, name:1, displayName:1, text:1};
+  var entryNodes = [];
+
+  for(var i = 0; i < entries.length; i++){
+    var e = entries[i];
+    if(!isObj(e)){
+      var plain = el('div', {class: 'blk'}, el('div', {class: 'bb'}, valNode(e)));
+      listWrap.appendChild(plain);
+      continue;
+    }
+    var keys = toArr(defVal(e.keys, e.key));
+    var sk = toArr(defVal(e.secondary_keys, e.keysecondary));
+    var enabled = e.enabled !== undefined ? e.enabled : (e.disable !== undefined ? !e.disable : true);
+    var ttl = e.name || e.displayName || e.comment || keys.join(', ') || '(без названия)';
+    var orderVal = defVal(e.insertion_order, defVal(e.order, '—'));
+    var contentVal = defVal(e.content, e.text);
+
+    var sm = el('summary', null,
+      badge('#' + (i + 1)),
+      el('b', {text: ttl}),
+      !enabled ? badge('выключена', 'err') : null,
+      e.constant ? badge('constant', 'warn') : null,
+      e.selective ? badge('selective') : null,
+      e.use_regex ? badge('regex', 'pur') : null,
+      e.case_sensitive ? badge('case-sensitive') : null,
+      e.position !== undefined ? badge('pos: ' + e.position) : null,
+      badge('order ' + orderVal)
+    );
+    var det = el('details', {class: 'item', open: entries.length <= 6 ? true : null}, sm);
+    var inn = el('div', {class: 'in'});
+    inn.appendChild(el('div', {class: 'entry-keys'}, el('span', {class: 'mut', text: 'Ключи: '}), keys.length ? chips(keys) : el('span', {class: 'mut', text: '—'})));
+    if(sk.length) inn.appendChild(el('div', {class: 'entry-keys'}, el('span', {class: 'mut', text: 'Вторичные ключи: '}), chips(sk)));
+    if(e.name && e.comment && e.name !== e.comment){
+      inn.appendChild(el('div', {class: 'entry-keys'}, el('span', {class: 'mut', text: 'Комментарий: '}), e.comment));
+    }
+    if(typeof contentVal === 'string') inn.appendChild(textBlock('Содержимое', 'content', contentVal));
+    else if(contentVal !== undefined) inn.appendChild(valNode(contentVal));
+
+    var rr = Object.keys(e).filter(function(k){ return !mainKeys[k]; }).map(function(k){ return [k, valNode(e[k])]; });
+    if(rr.length) inn.appendChild(kv(rr));
+    det.appendChild(inn);
+    listWrap.appendChild(det);
+
+    entryNodes.push({
+      el: det,
+      hay: (ttl + ' ' + keys.join(' ') + ' ' + sk.join(' ') + ' ' + (typeof contentVal === 'string' ? contentVal : '')).toLowerCase()
+    });
+  }
+
+  if(filterIn){
+    filterIn.addEventListener('input', function(){
+      var q = filterIn.value.trim().toLowerCase();
+      for(var k = 0; k < entryNodes.length; k++){
+        entryNodes[k].el.hidden = q ? entryNodes[k].hay.indexOf(q) < 0 : false;
+      }
+    });
+  }
+
+  s.appendChild(listWrap);
+  return s;
+}
+
+/* ===================== AI Image Generation Parsers ===================== */
+function parseA1111(s){
+  var lines = s.split('\n'), idx = -1;
+  for(var i = lines.length - 1; i >= 0; i--){
+    if(/^Steps:\s*\d+/.test(lines[i])){ idx = i; break; }
+  }
+  if(idx < 0) return null;
+  var before = lines.slice(0, idx).join('\n');
+  var prompt = before, neg = '';
+  if(before.indexOf('Negative prompt:') === 0){
+    prompt = ''; neg = before.slice(16).trim();
+  } else {
+    var ni = before.indexOf('\nNegative prompt:');
+    if(ni >= 0){ prompt = before.slice(0, ni); neg = before.slice(ni + 17).trim(); }
+  }
+  var params = [];
+  var re = /\s*([^:,]+?):\s*("(?:[^"\\]|\\.)*"|[^,]*)(?:,|$)/g, m;
+  while((m = re.exec(lines[idx]))){
+    if(!m[0]) break;
+    params.push([m[1].trim(), m[2].trim()]);
+  }
+  return {prompt: prompt.trim(), neg: neg, params: params};
+}
+
+function renderAI(info){
+  var panels = [];
+  for(var i = 0; i < info.texts.length; i++){
+    var t = info.texts[i];
+    var d = t.decoded || {};
+    // Stable Diffusion A1111 / Forge
+    if(/^(parameters|Parameters|UserComment|ImageDescription)$/.test(t.key) || /Steps:\s*\d+/.test(t.value || '')){
+      var r = parseA1111(d.text || t.value || '');
+      if(r){
+        var b = el('div');
+        b.appendChild(el('h3', {text: 'Stable Diffusion (AUTOMATIC1111 / Forge) — ' + t.src + ' «' + t.key + '»'}));
+        b.appendChild(textBlock('Промпт', 'prompt', r.prompt || '(пусто)'));
+        if(r.neg) b.appendChild(textBlock('Негативный промпт', 'negative', r.neg));
+        var w = el('div', {class: 'tblwrap'});
+        var tb = el('table', {class: 'grid'});
+        for(var pi = 0; pi < r.params.length; pi++){
+          tb.appendChild(el('tr', null, el('td', {text: r.params[pi][0]}), el('td', {class: 'mono', text: r.params[pi][1]})));
+        }
+        w.appendChild(tb); b.appendChild(w);
+        panels.push(b);
+      }
+    }
+    // NovelAI (Comment or Stealth PNG)
+    if((t.key === 'Comment' || t.key.indexOf('stealth_') === 0) && isObj(d.json) && ('uc' in d.json || 'steps' in d.json || 'Comment' in d.json)){
+      var j = d.json;
+      if(typeof j.Comment === 'string'){
+        try{ j = Object.assign({}, j, JSON.parse(j.Comment)); }catch(e){}
+      }
+      var bn = el('div');
+      bn.appendChild(el('h3', {text: 'NovelAI — ' + t.src + ' «' + t.key + '»'}));
+      var desc = info.texts.find(function(x){ return x.key === 'Description'; });
+      bn.appendChild(textBlock('Промпт', 'prompt', String(j.prompt || j.Description || (desc && desc.value) || '(нет)')));
+      if(j.uc) bn.appendChild(textBlock('Негативный промпт (UC)', 'uc', String(j.uc)));
+      var rest = {};
+      Object.keys(j).forEach(function(k){ if(k !== 'prompt' && k !== 'uc') rest[k] = j[k]; });
+      bn.appendChild(tree(rest, 'параметры', true));
+      panels.push(bn);
+    }
+    // ComfyUI
+    if(d.json && isObj(d.json) && Object.values(d.json).some(function(v){ return isObj(v) && typeof v.class_type === 'string'; })){
+      var bc = el('div');
+      bc.appendChild(el('h3', {text: 'ComfyUI — ' + t.src + ' «' + t.key + '»'}));
+      var wc = el('div', {class: 'tblwrap'});
+      var tbc = el('table', {class: 'grid'});
+      tbc.appendChild(el('tr', null, ['Узел', 'Класс', 'Входные значения'].map(function(h){ return el('th', {text: h}); })));
+      var nids = Object.keys(d.json);
+      for(var ni = 0; ni < nids.length; ni++){
+        var nid = nids[ni], node = d.json[nid];
+        if(!isObj(node)) continue;
+        var inp = '';
+        if(isObj(node.inputs)){
+          var ik = Object.keys(node.inputs), parts = [];
+          for(var ii = 0; ii < ik.length; ii++){
+            var iv = node.inputs[ik[ii]];
+            if(typeof iv !== 'object'){
+              parts.push(ik[ii] + '=' + (typeof iv === 'string' && iv.length > 300 ? iv.slice(0, 300) + '…' : iv));
+            }
+          }
+          inp = parts.join('; ');
+        }
+        tbc.appendChild(el('tr', null, el('td', {text: nid}), el('td', {text: node.class_type || ''}), el('td', {class: 'mono', style: 'white-space:pre-wrap', text: inp})));
+      }
+      wc.appendChild(tbc); bc.appendChild(wc);
+      panels.push(bc);
+    }
+  }
+  if(!panels.length) return null;
+  var s = sec('sec-ai', 'Данные генерации (AI-изображение)');
+  for(var k = 0; k < panels.length; k++) s.appendChild(panels[k]);
+  return s;
+}
+
+/* ===================== Image & File Metadata ===================== */
+function renderImageInfo(info){
+  var out = document.createDocumentFragment();
+  var g = sec('sec-file', 'Информация о файле и изображении');
+  var rows = [
+    ['Имя файла', info.file.name],
+    ['Размер', fmtBytes(info.file.size) + ' (' + info.file.size + ' байт)'],
+    ['MIME (браузер)', info.file.mime],
+    ['Формат (по сигнатуре)', info.format],
+    ['Размеры', info.width ? (info.width + ' × ' + info.height + ' px (' + (info.width * info.height / 1e6).toFixed(2) + ' Мп)') : null],
+    ['Изменён', info.file.modified ? new Date(info.file.modified).toLocaleString('ru-RU') : null],
+    ['SHA-256', info.sha ? el('span', {class: 'mono', style: 'word-break:break-all', text: info.sha}) : null]
+  ];
+  for(var pi = 0; pi < info.props.length; pi++) rows.push(info.props[pi]);
+  g.appendChild(kv(rows.filter(function(r){ return r[1] !== null && r[1] !== undefined; }).map(function(r){
+    return [r[0], (r[1] && r[1].nodeType) ? r[1] : String(r[1])];
+  })));
+  if(info.trailing){
+    g.appendChild(el('div', {class: 'warnbox', text: 'Дополнительные данные после конца изображения: ' + info.trailing.length + ' байт (смещение ' + info.trailing.offset + ')' + (info.trailing.note ? ' — ' + info.trailing.note : '') + '.'}));
+  }
+  for(var ni = 0; ni < info.notes.length; ni++){
+    g.appendChild(el('div', {class: 'warnbox', text: '⚠ ' + info.notes[ni]}));
+  }
+  out.appendChild(g);
+
+  var ai = renderAI(info);
+  if(ai) out.appendChild(ai);
+
+  var ts = info.texts.filter(function(t){ return !t.inTable; });
+  var tsec = sec('sec-texts', 'Все текстовые метаданные', badge(String(ts.length)));
+  if(!ts.length){
+    tsec.appendChild(el('p', {class: 'mut', text: 'Текстовых блоков (tEXt / zTXt / iTXt / COM и т.п.) не найдено.'}));
+  }
+  for(var ti = 0; ti < ts.length; ti++){
+    var t = ts[ti], d = t.decoded || {steps: []};
+    var sm = el('summary', null,
+      badge(t.src, 'pur'),
+      el('code', {text: t.key}),
+      d.steps && d.steps.length ? badge(d.steps.join(' → '), 'ok') : null,
+      t.enc && t.enc !== 'utf-8' ? badge(t.enc) : null,
+      el('span', {class: 'mut', text: fmtBytes(t.size || t.value.length)}),
+      t.asset ? badge('ассет', 'warn') : null,
+      t.deep ? badge('глубокий поиск', 'warn') : null
+    );
+    var det = el('details', {class: 'item', open: (!t.asset && ts.length <= 4) ? true : null}, sm);
+    var inn = el('div', {class: 'in'});
+    if(t.asset){
+      inn.appendChild(el('p', {class: 'mut', text: 'Встроенный бинарный ассет (base64, спецификация CCv3, «chara-ext-asset_»). Если это изображение — оно показано в разделе «Ассеты».'}));
+    } else {
+      if(d.json){
+        (function(jsonObj){
+          inn.appendChild(el('div', {class: 'row'}, copyBtn(function(){ return JSON.stringify(jsonObj, null, 2); }, 'Копировать JSON')));
+          inn.appendChild(tree(jsonObj, undefined, true));
+        })(d.json);
+      } else {
+        inn.appendChild(el('div', {class: 'blk', style: 'margin-top:8px'},
+          el('div', {class: 'bh'}, el('div', {class: 'bt', text: 'Значение'}), copyBtn(d.text)),
+          el('div', {class: 'bb', text: clip(d.text, 100000)})
+        ));
+      }
+      if(!t.hideRaw && (d.steps.length || d.json)){
+        inn.appendChild(el('details', null,
+          el('summary', {class: 'mut', style: 'cursor:pointer', text: 'Исходное (недекодированное) значение'}),
+          el('pre', {class: 'raw', text: clip(t.value, 100000)})
+        ));
+      }
+    }
+    det.appendChild(inn);
+    tsec.appendChild(det);
+  }
+  out.appendChild(tsec);
+
+  if(info.exif.length){
+    var es = sec('sec-exif', 'EXIF', badge(String(info.exif.length)));
+    var ew = el('div', {class: 'tblwrap'});
+    var et = el('table', {class: 'grid'});
+    et.appendChild(el('tr', null, ['IFD', 'Тег', 'Имя', 'Тип', 'Значение'].map(function(h){ return el('th', {text: h}); })));
+    for(var ei = 0; ei < info.exif.length; ei++){
+      var ex = info.exif[ei];
+      et.appendChild(el('tr', null,
+        el('td', {text: ex.ifd}),
+        el('td', {class: 'mono', text: ex.tag}),
+        el('td', {text: ex.name}),
+        el('td', {class: 'mut', text: ex.type}),
+        el('td', {style: 'white-space:pre-wrap;word-break:break-word', text: clip(String(ex.value), 20000)})
+      ));
+    }
+    ew.appendChild(et); es.appendChild(ew); out.appendChild(es);
+  }
+
+  if(info.xmp.length){
+    var xs = sec('sec-xmp', 'XMP', badge(String(info.xmp.length)));
+    for(var xi = 0; xi < info.xmp.length; xi++){
+      var x = info.xmp[xi];
+      var props = [], re = /<([\w.-]+:[\w.-]+)>([^<]+)<\/\1>|\s([\w.-]+:[\w.-]+)="([^"]*)"/g, m;
+      while((m = re.exec(x.text)) && props.length < 300){
+        if(m[1]) props.push([m[1], m[2].trim()]);
+        else if(!/^(xmlns|x:)/.test(m[3])) props.push([m[3], m[4]]);
+      }
+      var xdet = el('details', {class: 'item', open: true}, el('summary', null, badge(x.src, 'pur'), el('span', {class: 'mut', text: fmtBytes(x.text.length)})));
+      var xinn = el('div', {class: 'in'});
+      if(props.length) xinn.appendChild(kv(props.filter(function(p){ return p[1] !== ''; }).map(function(p){ return [p[0], p[1]]; })));
+      xinn.appendChild(el('details', null,
+        el('summary', {class: 'mut', style: 'cursor:pointer', text: 'Сырой XML'}),
+        el('pre', {class: 'raw', text: clip(x.text, 200000)}),
+        copyBtn(x.text)
+      ));
+      xdet.appendChild(xinn); xs.appendChild(xdet);
+    }
+    out.appendChild(xs);
+  }
+
+  if(info.chunks.length){
+    var ss = sec('sec-struct', 'Структура файла (блоки / сегменты)', badge(String(info.chunks.length)));
+    var sw = el('div', {class: 'tblwrap'});
+    var st = el('table', {class: 'grid'});
+    st.appendChild(el('tr', null, ['#', 'Тип', 'Смещение', 'Размер', 'CRC', 'Описание'].map(function(h){ return el('th', {text: h}); })));
+    for(var ci = 0; ci < info.chunks.length; ci++){
+      var c = info.chunks[ci];
+      st.appendChild(el('tr', null,
+        el('td', {class: 'mut', text: String(ci + 1)}),
+        el('td', {class: 'mono', text: c.type + (c.count > 1 ? ' ×' + c.count : '')}),
+        el('td', {class: 'mono', text: c.offset + ' (' + hex(c.offset, 0) + ')'}),
+        el('td', {text: fmtBytes(c.length) + ' · ' + c.length}),
+        el('td', {class: c.crcOk === false ? 'bad' : (c.crcOk ? 'good' : 'mut'), text: c.crcOk === false ? 'ошибка' : (c.crcOk ? 'ок' : '—')}),
+        el('td', {text: c.note || ''})
+      ));
+    }
+    sw.appendChild(st); ss.appendChild(sw); out.appendChild(ss);
+  }
+
+  return out;
+}
+
+/* ===================== Full Raw JSON Report ===================== */
+function buildReport(info){
+  var propsObj = {};
+  for(var i = 0; i < info.props.length; i++) propsObj[info.props[i][0]] = info.props[i][1];
+  return {
+    file: {
+      name: info.file.name,
+      size_bytes: info.file.size,
+      mime: info.file.mime,
+      last_modified: info.file.modified ? new Date(info.file.modified).toISOString() : null,
+      sha256: info.sha
+    },
+    format: info.format,
+    width: info.width,
+    height: info.height,
+    properties: propsObj,
+    structure: info.chunks.map(function(c){
+      return {type: c.type, offset: c.offset, length: c.length, count: c.count, crc_ok: c.crcOk, note: c.note};
+    }),
+    text_metadata: info.texts.map(function(t){
+      return {
+        source: t.src, key: t.key, encoding: t.enc,
+        decode_steps: t.decoded && t.decoded.steps,
+        value: t.asset
+          ? ('<asset, ' + t.value.length + ' chars base64>')
+          : ((t.decoded && t.decoded.json !== null && t.decoded.json !== undefined)
+              ? t.decoded.json
+              : clip(t.decoded ? t.decoded.text : t.value))
+      };
+    }),
+    exif: info.exif,
+    xmp: info.xmp.map(function(x){ return {source: x.src, xml: clip(x.text)}; }),
+    trailing_data: info.trailing,
+    notes: info.notes
+  };
+}
+
+function renderFullJSON(info){
+  var s = sec('sec-json', 'Полный JSON и сырые данные — ничего не пропущено');
+  s.appendChild(el('p', {class: 'mut', text: 'Полный декодированный JSON каждой найденной карточки (1-в-1 как в файле) + сводный JSON-отчёт обо всех чанках, свойствах, EXIF и XMP.'}));
+
+  for(var i = 0; i < info.cands.length; i++){
+    (function(c, idx){
+      var str = JSON.stringify(c.json, null, 2);
+      var det = el('details', {class: 'item', open: idx === 0 ? true : null},
+        el('summary', null, badge('Карточка', 'ok'), el('code', {text: c.key}), el('span', {class: 'mut', text: c.src + ' · ' + fmtBytes(str.length)}))
+      );
+      var inn = el('div', {class: 'in'});
+      var cname = (c.json.data && c.json.data.name) || c.json.name || 'card';
+      inn.appendChild(el('div', {class: 'row', style: 'margin-top:8px'},
+        copyBtn(str, 'Копировать JSON'),
+        dlBtn(String(cname).replace(/[\\/:*?"<>|]/g, '_') + '.json', str)
+      ));
+      inn.appendChild(jsonPre(str));
+      if(c.raw && c.steps.length){
+        inn.appendChild(el('details', null,
+          el('summary', {class: 'mut', style: 'cursor:pointer', text: 'Исходная строка в файле (' + c.steps[0] + ', ' + fmtBytes(c.raw.length) + ')'}),
+          el('pre', {class: 'raw', text: clip(c.raw, 100000)}),
+          copyBtn(c.raw, 'Копировать исходник')
+        ));
+      }
+      det.appendChild(inn);
+      s.appendChild(det);
+    })(info.cands[i], i);
+  }
+
+  var repFn = function(){ return JSON.stringify(buildReport(info), null, 2); };
+  var rdet = el('details', {class: 'item', open: info.cands.length ? null : true},
+    el('summary', null, badge('Полный отчёт', 'pur'), el('b', {text: 'Сводный JSON-отчёт о файле (структура + все текстовые блоки + EXIF + XMP)'}))
+  );
+  var rinn = el('div', {class: 'in'});
+  rinn.appendChild(el('div', {class: 'row', style: 'margin-top:8px'},
+    copyBtn(repFn, 'Копировать отчёт'),
+    dlBtn(info.file.name.replace(/\.[^.]+$/, '') + '_meta.json', repFn, 'Скачать отчёт')
+  ));
+  var filled = false;
+  function fill(){
+    if(rdet.open && !filled){
+      filled = true;
+      rinn.appendChild(jsonPre(repFn()));
+    }
+  }
+  rdet.addEventListener('toggle', fill);
+  rdet.appendChild(rinn);
+  s.appendChild(rdet);
+  if(!info.cands.length) setTimeout(fill, 0);
+  return s;
+}
+
+/* ===================== App Controller & Navigation ===================== */
+var out = $('#out'), side = $('#side'), fileInput = $('#fileInput');
+var dropWrap = $('#dropWrap'), dropZone = $('#dropZone'), ov = $('#overlay');
+var searchWrap = $('#searchWrap'), searchInput = $('#searchInput'), searchCount = $('#searchCount');
+var busy = false, allOpen = false, currentUrls = [];
+
+function revokeOldUrls(){
+  for(var i = 0; i < currentUrls.length; i++){
+    try{ URL.revokeObjectURL(currentUrls[i]); }catch(e){}
+  }
+  currentUrls = [];
+}
+
+function buildNav(){
+  var nav = $('.nav', side);
+  if(!nav) return;
+  nav.innerHTML = '';
+  var secs = out.querySelectorAll('section.panel[id]');
+  for(var i = 0; i < secs.length; i++){
+    var s = secs[i], h = s.querySelector('h2');
+    var label = (h && h.firstChild && h.firstChild.textContent) ? h.firstChild.textContent.trim() : s.id;
+    nav.appendChild(el('a', {href: '#' + s.id, text: label}));
+  }
+}
+
+function showResult(info){
+  out.innerHTML = '';
+  side.innerHTML = '';
+
+  // Track object URLs for cleanup on next file
+  if(info.preview && info.preview.url) currentUrls.push(info.preview.url);
+  if(info.extAssets) info.extAssets.forEach(function(a){ if(a.url) currentUrls.push(a.url); });
+  if(info.zipImages) Object.keys(info.zipImages).forEach(function(k){ currentUrls.push(info.zipImages[k].url); });
+
+  // Sidebar: mini preview + file summary + sticky TOC
+  var sc = el('div', {class: 'side-card'});
+  if(info.preview && info.preview.url){
+    var mini = el('img', {class: 'pv-mini', src: info.preview.url, alt: 'preview'});
+    mini.addEventListener('click', function(){ openLightbox(info.preview.url, info.file.name); });
+    sc.appendChild(mini);
+  } else {
+    sc.appendChild(el('div', {class: 'mut', style: 'font-size:12.5px', text: 'Без предпросмотра'}));
+  }
+  sc.appendChild(el('div', {style: 'margin-top:8px;word-break:break-all;font-weight:600;font-size:13px', text: info.file.name}));
+  sc.appendChild(el('div', {class: 'mut', style: 'font-size:12px', text: info.format + ' · ' + fmtBytes(info.file.size) + (info.width ? ' · ' + info.width + '×' + info.height : '')}));
+  side.append(sc, el('div', {class: 'side-card nav'}));
+
+  var topBox = el('div', {id: 'topBox'});
+  function drawTop(candIdx){
+    topBox.innerHTML = '';
+    var cand = info.cands.length ? info.cands[candIdx] : null;
+    // 1. Hero banner WITH image right at the beginning
+    topBox.appendChild(renderHero(info, cand, drawTop));
+    // 2. Character card blocks (or notice)
+    if(cand){
+      topBox.appendChild(renderCard(cand, info));
+    } else {
+      var nc = sec('sec-card', 'Карточка персонажа');
+      nc.appendChild(el('div', {class: 'warnbox', text: 'Данные карточки персонажа (ccv3 / chara / JSON / YAML) в этом файле не найдены. Ниже показана вся остальная информация об изображении и его метаданные.'}));
+      topBox.appendChild(nc);
+    }
+    buildNav();
+  }
+
+  out.appendChild(topBox);
+  drawTop(0);
+  out.append(renderImageInfo(info), renderFullJSON(info));
+  buildNav();
+
+  dropWrap.hidden = true;
+  $('#loading').hidden = true;
+  $('#layout').hidden = false;
+  $('#btnReset').hidden = false;
+  $('#btnToggle').hidden = false;
+  searchWrap.hidden = false;
+  searchInput.value = '';
+  searchCount.textContent = '';
+  allOpen = false;
+  $('#btnToggle').textContent = 'Развернуть всё';
+  window.scrollTo(0, 0);
+}
+
+async function handleFile(file){
+  if(!file || busy) return;
+  busy = true;
+  $('#errbar').hidden = true;
+  dropWrap.hidden = true;
+  $('#layout').hidden = true;
+  $('#loading').hidden = false;
+  $('#loadingMsg').textContent = 'Анализ файла «' + (file.name || 'без имени') + '»…';
+  try{
+    await new Promise(function(r){ setTimeout(r, 25); });
+    revokeOldUrls();
+    var info = await analyze(file);
+    showResult(info);
+  }catch(e){
+    console.error(e);
+    $('#loading').hidden = true;
+    dropWrap.hidden = false;
+    if(window.__showErr) window.__showErr('Не удалось обработать файл: ' + (e && e.message ? e.message : String(e)));
+  } finally {
+    busy = false;
+  }
+}
+
+function resetUI(){
+  revokeOldUrls();
+  $('#layout').hidden = true;
+  dropWrap.hidden = false;
+  $('#btnReset').hidden = true;
+  $('#btnToggle').hidden = true;
+  searchWrap.hidden = true;
+  out.innerHTML = '';
+  side.innerHTML = '';
+  searchInput.value = '';
+  searchCount.textContent = '';
+}
+
+/* ===================== Search across blocks ===================== */
+var searchTimer = null;
+searchInput.addEventListener('input', function(){
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(function(){
+    var q = searchInput.value.trim().toLowerCase();
+    var blks = out.querySelectorAll('.blk[data-searchable]');
+    var found = 0;
+    for(var i = 0; i < blks.length; i++){
+      var b = blks[i];
+      if(!q){
+        b.style.outline = '';
+        b.style.opacity = '';
+      } else if(b.textContent.toLowerCase().indexOf(q) >= 0){
+        found++;
+        b.style.outline = '2px solid var(--warn)';
+        b.style.opacity = '1';
+      } else {
+        b.style.outline = '';
+        b.style.opacity = '0.32';
+      }
+    }
+    searchCount.textContent = q ? ('найдено блоков: ' + found) : '';
+  }, 150);
+});
+
+/* ===================== Bulletproof File Picker ===================== */
+function openFilePicker(){
+  fileInput.value = '';
+  fileInput.click();
+}
+
+$('#btnOpen').addEventListener('click', function(e){
+  e.preventDefault();
+  openFilePicker();
+});
+$('#btnPick').addEventListener('click', function(e){
+  e.preventDefault();
+  e.stopPropagation();
+  openFilePicker();
+});
+dropZone.addEventListener('click', function(e){
+  if(e.target && e.target.id === 'btnPick') return;
+  openFilePicker();
+});
+dropZone.addEventListener('keydown', function(e){
+  if(e.key === 'Enter' || e.key === ' '){
+    e.preventDefault();
+    openFilePicker();
+  }
+});
+fileInput.addEventListener('change', function(e){
+  var files = e.target && e.target.files;
+  if(files && files.length > 0){
+    handleFile(files[0]);
+  }
+});
+
+$('#btnReset').addEventListener('click', resetUI);
+$('#btnToggle').addEventListener('click', function(e){
+  allOpen = !allOpen;
+  var dets = out.querySelectorAll('details');
+  for(var i = 0; i < dets.length; i++){
+    dets[i].open = allOpen;
+    if(allOpen && dets[i]._build) dets[i]._build();
+  }
+  e.currentTarget.textContent = allOpen ? 'Свернуть всё' : 'Развернуть всё';
+});
+
+/* ===================== Bulletproof Drag & Drop ===================== */
+var dragDepth = 0;
+function showDragOverlay(){
+  ov.classList.add('on');
+  dropZone.classList.add('over');
+}
+function hideDragOverlay(){
+  dragDepth = 0;
+  ov.classList.remove('on');
+  dropZone.classList.remove('over');
+}
+
+function extractDroppedFile(dt){
+  if(!dt) return null;
+  if(dt.files && dt.files.length > 0) return dt.files[0];
+  if(dt.items && dt.items.length > 0){
+    for(var i = 0; i < dt.items.length; i++){
+      var it = dt.items[i];
+      if(it.kind === 'file'){
+        var f = it.getAsFile();
+        if(f) return f;
+      }
+    }
+  }
+  return null;
+}
+
+// Unconditionally prevent browser default navigation on dragenter/dragover/drop everywhere
+window.addEventListener('dragenter', function(e){
+  e.preventDefault();
+  e.stopPropagation();
+  dragDepth++;
+  showDragOverlay();
+}, false);
+
+window.addEventListener('dragover', function(e){
+  e.preventDefault();
+  e.stopPropagation();
+  if(e.dataTransfer){
+    try{ e.dataTransfer.dropEffect = 'copy'; }catch(err){}
+  }
+  showDragOverlay();
+}, false);
+
+window.addEventListener('dragleave', function(e){
+  e.preventDefault();
+  e.stopPropagation();
+  dragDepth--;
+  if(dragDepth <= 0 || !e.relatedTarget){
+    hideDragOverlay();
+  }
+}, false);
+
+window.addEventListener('drop', function(e){
+  e.preventDefault();
+  e.stopPropagation();
+  hideDragOverlay();
+  var f = extractDroppedFile(e.dataTransfer);
+  if(f){
+    handleFile(f);
+  } else if(e.dataTransfer){
+    var txt = e.dataTransfer.getData('text/plain');
+    if(txt && /^\s*[\[{]/.test(txt)){
+      handleFile(new File([txt], 'dropped.json', {type: 'application/json'}));
+    }
+  }
+}, false);
+
+/* ===================== Clipboard Paste (Ctrl+V) ===================== */
+document.addEventListener('paste', function(e){
+  var activeTag = document.activeElement && document.activeElement.tagName;
+  if(activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+  var cd = e.clipboardData;
+  if(!cd) return;
+  var f = extractDroppedFile(cd);
+  if(f){
+    e.preventDefault();
+    handleFile(f);
+    return;
+  }
+  var txt = cd.getData && cd.getData('text/plain');
+  if(txt && /^\s*[\[{]/.test(txt)){
+    e.preventDefault();
+    handleFile(new File([txt], 'pasted.json', {type: 'application/json'}));
+  }
+});
+</script>
+<script>
+/* =====================================================================
+   img_META — расширение: редактор метаданных, запись файла, загрузка по ссылке
+   (надстройка над основным скриптом; подменяет несколько функций-обёрток)
+   ===================================================================== */
+(function(){
+'use strict';
+
+/* ---------- стили ---------- */
+var CSS = `
+.url-row{display:flex;gap:8px;margin-top:16px}
+.url-in{flex:1;min-width:0;background:var(--panel2);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;outline:none}
+.url-in:focus{border-color:var(--ac)}
+.url-top{width:230px;background:var(--panel2);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:5px 10px;outline:none}
+.url-top:focus{border-color:var(--ac)}
+.url-box{max-width:820px;margin:18px auto 0;padding:16px 18px;background:var(--panel);border:1px solid var(--bd);border-radius:14px}
+.url-box h3{margin:0 0 4px;color:var(--tx);font-size:15px}
+.ex-link{cursor:pointer}
+.ex-link:hover{border-color:var(--ac)}
+.ed-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media(max-width:760px){.ed-grid{grid-template-columns:1fr}}
+.ed-f{margin-bottom:12px}
+.ed-f>label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600;margin-bottom:4px}
+.ed-f>label code{color:var(--mut);font-weight:400;font-size:12px;margin-left:4px}
+.ed-in{width:100%;background:var(--code);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font:inherit;outline:none;resize:vertical}
+.ed-in:focus{border-color:var(--ac)}
+textarea.ed-in.mono,.ed-in.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.ed-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+.dz{border:2px dashed var(--bd2);border-radius:12px;padding:14px;background:var(--panel2);transition:.15s}
+.dz.over{border-color:var(--ac);background:#1c2540}
+.ed-save{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.ed-chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.ex-del textarea{opacity:.45;text-decoration:line-through}
+`;
+document.head.appendChild(el('style', {text: CSS}));
+
+/* ---------- утилиты ---------- */
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function enc8(s){ return new TextEncoder().encode(s); }
+function lat1b(s){ var u = new Uint8Array(s.length); for(var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; }
+function u8b64(u){
+  var s = '';
+  for(var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, Math.min(i + 0x8000, u.length)));
+  return btoa(s);
+}
+function cat(list){
+  var n = 0, i;
+  for(i = 0; i < list.length; i++) n += list[i].length;
+  var o = new Uint8Array(n), p = 0;
+  for(i = 0; i < list.length; i++){ o.set(list[i], p); p += list[i].length; }
+  return o;
+}
+function pick(){ for(var i = 0; i < arguments.length; i++){ if(arguments[i] !== undefined && arguments[i] !== null) return arguments[i]; } return undefined; }
+function listify(x){
+  if(Array.isArray(x)) return x.map(function(v){ return String(v); });
+  if(typeof x === 'string') return x.split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+  return [];
+}
+function stemOf(n){ return String(n).replace(/\.[A-Za-z0-9]{1,6}$/, ''); }
+function extOf(n){ var m = String(n).match(/\.([A-Za-z0-9]{1,6})$/); return m ? m[1].toLowerCase() : ''; }
+function btn(text, fn, cls){
+  var b = el('button', {class: 'btn ' + (cls || ''), type: 'button', text: text});
+  b.addEventListener('click', fn);
+  return b;
+}
+function saveBlob(blob, name){
+  var url = URL.createObjectURL(blob);
+  var a = el('a', {href: url, download: name});
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+function readText(file){
+  return new Promise(function(res, rej){
+    var fr = new FileReader();
+    fr.onload = function(){ res(String(fr.result)); };
+    fr.onerror = function(){ rej(fr.error || new Error('Ошибка чтения файла')); };
+    fr.readAsText(file);
+  });
+}
+function sniff(u){
+  if(!u || u.length < 4) return '';
+  if(u[0] === 0x89 && u[1] === 0x50) return 'png';
+  if(u[0] === 0xFF && u[1] === 0xD8) return 'jpg';
+  if(u.length > 12 && u[0] === 0x52 && u[1] === 0x49 && u[8] === 0x57) return 'webp';
+  if(u[0] === 0x47 && u[1] === 0x49) return 'gif';
+  if(u[0] === 0x50 && u[1] === 0x4B) return 'zip';
+  var i = 0;
+  while(i < u.length && (u[i] <= 32 || u[i] === 0xEF || u[i] === 0xBB || u[i] === 0xBF)) i++;
+  if(u[i] === 0x7B || u[i] === 0x5B) return 'json';
+  return '';
+}
+var MIME = {png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', zip: 'application/zip', json: 'application/json'};
+function isImgBytes(b){ var k = sniff(b); return k === 'png' || k === 'jpg' || k === 'webp' || k === 'gif'; }
+function isPngBytes(b){ return sniff(b) === 'png'; }
+function isJsonBytes(b){ return sniff(b) === 'json'; }
+function fixName(name, u){
+  var k = sniff(u), e = extOf(name);
+  if(!k) return name;
+  if(!e || ['png','jpg','jpeg','webp','gif','json','zip','charx','byaf','yaml','yml','txt'].indexOf(e) < 0) return name + '.' + k;
+  return name;
+}
+
+/* ====================================================================
+   НОРМАЛИЗАЦИЯ КАРТОЧКИ И ЛОРБУКА
+   ==================================================================== */
+var ALIAS = {
+  name: ['name','char_name','character_name','participant__name','displayName'],
+  description: ['description','char_persona','persona','context','long_description'],
+  personality: ['personality'],
+  scenario: ['scenario','world_scenario'],
+  first_mes: ['first_mes','char_greeting','greeting','firstMessage'],
+  mes_example: ['mes_example','example_dialogue','example_dialog','definition','exampleDialogue'],
+  creator_notes: ['creator_notes','creatorcomment','creator_comment'],
+  system_prompt: ['system_prompt','basePrompt'],
+  post_history_instructions: ['post_history_instructions','jailbreak'],
+  alternate_greetings: ['alternate_greetings','alternateGreetings'],
+  character_book: ['character_book','lorebook','world_info'],
+  creator: ['creator','author'],
+  character_version: ['character_version','version']
+};
+var DEFAULTS = {name:'',description:'',personality:'',scenario:'',first_mes:'',mes_example:'',creator_notes:'',system_prompt:'',post_history_instructions:'',alternate_greetings:[],tags:[],creator:'',character_version:'',extensions:{}};
+
+function normCard(root){
+  var r = clone(root), data, res;
+  if(isObj(r.data)){
+    data = r.data;
+    delete r.data;
+  } else {
+    data = {};
+    var used = {};
+    Object.keys(ALIAS).forEach(function(k){
+      var got = false;
+      ALIAS[k].forEach(function(a){
+        if(a in r){
+          used[a] = 1;
+          if(!got && r[a] !== undefined && r[a] !== null){ data[k] = r[a]; got = true; }
+        }
+      });
+    });
+    Object.keys(r).forEach(function(k){
+      if(!used[k] && k !== 'spec' && k !== 'spec_version') data[k] = r[k];
+    });
+    r = {spec: r.spec};
+  }
+  var v3 = r.spec === 'chara_card_v3';
+  res = {spec: v3 ? 'chara_card_v3' : 'chara_card_v2', spec_version: v3 ? '3.0' : '2.0', data: data};
+  Object.keys(r).forEach(function(k){ if(k !== 'spec' && k !== 'spec_version' && k !== 'data') res[k] = r[k]; });
+  Object.keys(DEFAULTS).forEach(function(k){
+    if(data[k] === undefined || data[k] === null) data[k] = clone(DEFAULTS[k]);
+  });
+  if(typeof data.tags === 'string') data.tags = listify(data.tags);
+  if(!Array.isArray(data.tags)) data.tags = [];
+  if(!Array.isArray(data.alternate_greetings)) data.alternate_greetings = data.alternate_greetings ? [String(data.alternate_greetings)] : [];
+  if(!isObj(data.extensions)) data.extensions = {};
+  if(data.character_book === null) delete data.character_book;
+  return res;
+}
+function newWork(){ return normCard({spec: 'chara_card_v2', spec_version: '2.0', data: {}}); }
+
+function cardsOf(work){
+  var base = clone(work);
+  if(base.data.character_book === null || base.data.character_book === undefined) delete base.data.character_book;
+  var v2 = clone(base); v2.spec = 'chara_card_v2'; v2.spec_version = '2.0';
+  var v3 = clone(base); v3.spec = 'chara_card_v3'; v3.spec_version = '3.0';
+  if(v3.data.character_book && Array.isArray(v3.data.character_book.entries)){
+    v3.data.character_book.entries.forEach(function(e){ if(isObj(e) && e.use_regex === undefined) e.use_regex = false; });
+  }
+  return {v2: v2, v3: v3};
+}
+
+function fillEntry(c, i){
+  if(c.id === undefined) c.id = i;
+  if(!Array.isArray(c.keys)) c.keys = listify(c.keys);
+  if(!Array.isArray(c.secondary_keys)) c.secondary_keys = listify(c.secondary_keys);
+  if(typeof c.content !== 'string') c.content = c.content === undefined ? '' : String(c.content);
+  if(c.comment === undefined) c.comment = c.name || '';
+  if(c.enabled === undefined) c.enabled = true;
+  if(c.insertion_order === undefined) c.insertion_order = 100;
+  if(c.case_sensitive === undefined) c.case_sensitive = false;
+  if(c.constant === undefined) c.constant = false;
+  if(c.selective === undefined) c.selective = false;
+  if(c.position === undefined) c.position = 'before_char';
+  if(c.use_regex === undefined) c.use_regex = false;
+  if(!isObj(c.extensions)) c.extensions = {};
+  return c;
+}
+function mapEntry(e, i){
+  if(!isObj(e)) return fillEntry({content: String(e), keys: []}, i);
+  if(Array.isArray(e.keys)) return fillEntry(clone(e), i);
+  var keys = listify(pick(e.key, e.keys, e.keywords));
+  var sk = listify(pick(e.keysecondary, e.secondary_keys, e.secondkey));
+  var pos = e.position;
+  var posStr = typeof pos === 'number' ? (pos === 0 ? 'before_char' : 'after_char') : ((pos === 'before_char' || pos === 'after_char') ? pos : 'before_char');
+  var X = {
+    position: typeof pos === 'number' ? pos : undefined, exclude_recursion: e.excludeRecursion, display_index: e.displayIndex,
+    probability: e.probability, useProbability: e.useProbability, depth: e.depth, selectiveLogic: e.selectiveLogic,
+    group: e.group, group_override: e.groupOverride, group_weight: e.groupWeight, prevent_recursion: e.preventRecursion,
+    delay_until_recursion: e.delayUntilRecursion, scan_depth: e.scanDepth, match_whole_words: e.matchWholeWords,
+    use_group_scoring: e.useGroupScoring, automation_id: e.automationId, role: e.role, vectorized: e.vectorized,
+    sticky: e.sticky, cooldown: e.cooldown, delay: e.delay
+  };
+  Object.keys(X).forEach(function(k){ if(X[k] === undefined) delete X[k]; });
+  var out = {
+    id: pick(e.uid, e.id, i), keys: keys, secondary_keys: sk,
+    comment: String(pick(e.comment, e.name, e.displayName, '')),
+    content: String(pick(e.content, e.text, e.entry, '')),
+    constant: !!pick(e.constant, e.alwaysActive, e.forceActivation, false),
+    selective: !!pick(e.selective, false),
+    insertion_order: pick(e.order, e.insertorder, e.insertion_order, e.priority, 100),
+    enabled: e.enabled !== undefined ? !!e.enabled : (e.disable !== undefined ? !e.disable : true),
+    position: posStr, use_regex: false,
+    case_sensitive: !!pick(e.caseSensitive, e.case_sensitive, false),
+    extensions: X
+  };
+  var nm = pick(e.name, e.displayName);
+  if(nm) out.name = String(nm);
+  return out;
+}
+function bookFromAny(src, fname){
+  var j = typeof src === 'string' ? JSON.parse(src.replace(/^\uFEFF/, '')) : src;
+  if(isObj(j)){
+    if(isObj(j.data) && isObj(j.data.character_book)) j = j.data.character_book;
+    else if(isObj(j.character_book)) j = j.character_book;
+  }
+  var list, meta = {};
+  if(Array.isArray(j)) list = j;
+  else if(isObj(j) && j.entries !== undefined && (Array.isArray(j.entries) || isObj(j.entries))){
+    list = Array.isArray(j.entries) ? j.entries : Object.keys(j.entries).map(function(k){ return j.entries[k]; });
+    meta = j;
+  } else throw new Error('Это не похоже на лорбук: не найдено поле «entries» (или массив записей).');
+  var book = {name: String(meta.name || (fname ? stemOf(fname) : '')), description: String(meta.description || '')};
+  ['scan_depth','token_budget','recursive_scanning'].forEach(function(k){ if(meta[k] !== undefined) book[k] = meta[k]; });
+  book.extensions = isObj(meta.extensions) ? clone(meta.extensions) : {};
+  book.entries = list.map(mapEntry);
+  return book;
+}
+
+/* ====================================================================
+   ЗАПИСЬ ФАЙЛОВ: PNG / JPEG / WebP / GIF
+   ==================================================================== */
+function pngChunk(type, data){
+  var n = data.length, o = new Uint8Array(12 + n), dv = new DataView(o.buffer);
+  dv.setUint32(0, n);
+  for(var i = 0; i < 4; i++) o[4 + i] = type.charCodeAt(i);
+  o.set(data, 8);
+  dv.setUint32(8 + n, crc32(o, 4, 8 + n));
+  return o;
+}
+function textChunk(key, val){
+  var wide = /[^\x00-\xff]/.test(key + val);
+  if(!wide) return pngChunk('tEXt', cat([lat1b(key), new Uint8Array([0]), lat1b(val)]));
+  return pngChunk('iTXt', cat([enc8(key), new Uint8Array([0,0,0,0,0]), enc8(val)]));
+}
+function pngRewrite(u8, st, cardChunks){
+  var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  var drop = {}, newExtras = [];
+  (st.extras || []).forEach(function(e){
+    if(e.off !== undefined && (e.deleted || e.changed)) drop[e.off] = 1;
+    if(e.deleted) return;
+    if(e.isNew){
+      var k = (e.key || '').trim();
+      if(!k && !e.value) return;
+      if(k.length < 1 || k.length > 79) throw new Error('Имя нового поля «' + k + '» должно содержать от 1 до 79 символов.');
+      newExtras.push(textChunk(k, e.value || ''));
+    } else if(e.changed && e.off !== undefined) newExtras.push(textChunk(e.key, e.value));
+  });
+  var ins = (st.dirtyCard ? (cardChunks || []) : []).concat(newExtras);
+  var parts = [u8.subarray(0, 8)], p = 8, inserted = false;
+  while(p + 12 <= u8.length){
+    var len = dv.getUint32(p), end = p + 12 + len;
+    if(end > u8.length) break;
+    var type = latin1(u8.subarray(p + 4, p + 8));
+    if(type === 'IEND'){
+      for(var i = 0; i < ins.length; i++) parts.push(ins[i]);
+      inserted = true;
+      parts.push(u8.subarray(p));
+      p = u8.length;
+      break;
+    }
+    var skip = !!drop[p];
+    if(!skip && st.dirtyCard && (type === 'tEXt' || type === 'zTXt' || type === 'iTXt')){
+      var d = u8.subarray(p + 8, p + 8 + len), z = d.indexOf(0);
+      var kw = latin1(d.subarray(0, z < 0 ? d.length : z));
+      if(/^(chara|ccv3)$/i.test(kw)) skip = true;
+    }
+    if(!skip) parts.push(u8.subarray(p, end));
+    p = end;
+  }
+  if(!inserted){
+    for(var j = 0; j < ins.length; j++) parts.push(ins[j]);
+    if(p < u8.length) parts.push(u8.subarray(p));
+  }
+  return parts;
+}
+function looksLikeCardText(s){ s = s.trim(); return /^eyJ/.test(s) || /^\{\s*"spec"/.test(s); }
+function jpegRewrite(u8, st, b64){
+  var parts = [u8.subarray(0, 2)], p = 2, com = null, done = false;
+  if(st.dirtyCard && b64){
+    var bytes = enc8(b64);
+    if(bytes.length > 65533) throw new Error('Карточка слишком велика для сегмента COM в JPEG (' + bytes.length + ' Б, максимум 65533). Используйте «Конвертировать в PNG».');
+    com = new Uint8Array(4 + bytes.length);
+    com[0] = 0xFF; com[1] = 0xFE;
+    com[2] = (bytes.length + 2) >> 8; com[3] = (bytes.length + 2) & 255;
+    com.set(bytes, 4);
+  }
+  while(p < u8.length - 1 && !done){
+    if(u8[p] !== 0xFF){ break; }
+    var m = u8[p + 1];
+    if(m === 0xFF){ parts.push(u8.subarray(p, p + 1)); p++; continue; }
+    if(m === 0x01 || (m >= 0xD0 && m <= 0xD8)){ parts.push(u8.subarray(p, p + 2)); p += 2; continue; }
+    if(m === 0xDA || m === 0xD9){
+      if(com) parts.push(com);
+      parts.push(u8.subarray(p));
+      p = u8.length; done = true; break;
+    }
+    var len = be16(u8, p + 2), end = p + 2 + len;
+    if(end > u8.length) break;
+    var skip = false;
+    if(m === 0xFE && st.dirtyCard) skip = looksLikeCardText(utf8or1(u8.subarray(p + 4, end)).s);
+    if(!skip) parts.push(u8.subarray(p, end));
+    p = end;
+  }
+  if(!done){ if(com) parts.push(com); if(p < u8.length) parts.push(u8.subarray(p)); }
+  return parts;
+}
+function webpRewrite(u8, st, b64){
+  var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  var riff = dv.getUint32(4, true), end = Math.min(u8.length, 8 + riff);
+  var parts = [null], p = 12, total = 12;
+  while(p + 8 <= end){
+    var fc = latin1(u8.subarray(p, p + 4)), sz = dv.getUint32(p + 4, true);
+    var ce = Math.min(end, p + 8 + sz + (sz & 1));
+    if(!(fc === 'CHAR' && st.dirtyCard)){ parts.push(u8.subarray(p, ce)); total += ce - p; }
+    p = ce;
+  }
+  if(st.dirtyCard && b64){
+    var data = enc8(b64), ch = new Uint8Array(8 + data.length + (data.length & 1));
+    ch.set([0x43, 0x48, 0x41, 0x52], 0);
+    new DataView(ch.buffer).setUint32(4, data.length, true);
+    ch.set(data, 8);
+    parts.push(ch); total += ch.length;
+  }
+  var head = new Uint8Array(u8.subarray(0, 12));
+  new DataView(head.buffer).setUint32(4, total - 8, true);
+  parts[0] = head;
+  if(end < u8.length) parts.push(u8.subarray(end));
+  return parts;
+}
+function gifExtText(u8, p){
+  var q = p + 2, chunks = [];
+  while(q < u8.length && u8[q] !== 0){ chunks.push(u8.subarray(q + 1, q + 1 + u8[q])); q += u8[q] + 1; }
+  return {text: utf8or1(cat(chunks)).s, end: q + 1};
+}
+function gifRewrite(u8, st, b64){
+  var fl = u8[10], p = 13;
+  if(fl & 0x80) p += 3 * (1 << ((fl & 7) + 1));
+  var head = new Uint8Array(u8.subarray(0, p));
+  if(head[4] === 0x37) head[4] = 0x39;
+  var parts = [head];
+  if(st.dirtyCard && b64){
+    var bytes = enc8(b64), blocks = [new Uint8Array([0x21, 0xFE])];
+    for(var i = 0; i < bytes.length; i += 255){
+      var sub = bytes.subarray(i, Math.min(i + 255, bytes.length));
+      blocks.push(new Uint8Array([sub.length]), sub);
+    }
+    blocks.push(new Uint8Array([0]));
+    parts.push(cat(blocks));
+  }
+  while(p < u8.length){
+    var b = u8[p];
+    if(b === 0x3B){ parts.push(u8.subarray(p)); p = u8.length; break; }
+    if(b === 0x21){
+      var ex = gifExtText(u8, p), skip = false;
+      if(u8[p + 1] === 0xFE && st.dirtyCard) skip = looksLikeCardText(ex.text);
+      if(!skip) parts.push(u8.subarray(p, ex.end));
+      p = ex.end;
+    } else if(b === 0x2C){
+      var f = u8[p + 9], q = p + 10;
+      if(f & 0x80) q += 3 * (1 << ((f & 7) + 1));
+      q++;
+      while(q < u8.length && u8[q] !== 0) q += u8[q] + 1;
+      q++;
+      parts.push(u8.subarray(p, q)); p = q;
+    } else { parts.push(u8.subarray(p)); p = u8.length; break; }
+  }
+  return parts;
+}
+async function toPngBytes(bytes){
+  var k = sniff(bytes);
+  var url = URL.createObjectURL(new Blob([bytes], {type: MIME[k] || 'image/*'}));
+  try{
+    var img = await new Promise(function(res, rej){
+      var im = new Image();
+      im.onload = function(){ res(im); };
+      im.onerror = function(){ rej(new Error('Не удалось декодировать изображение')); };
+      im.src = url;
+    });
+    var c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    var blob = await new Promise(function(res, rej){ c.toBlob(function(b){ b ? res(b) : rej(new Error('canvas.toBlob вернул null')); }, 'image/png'); });
+    return new Uint8Array(await blob.arrayBuffer());
+  } finally { URL.revokeObjectURL(url); }
+}
+function cardB64(card){ return u8b64(enc8(JSON.stringify(card))); }
+function cardChunksFor(cards, useV3, useV2){
+  var ch = [];
+  if(useV2) ch.push(textChunk('chara', cardB64(cards.v2)));
+  if(useV3) ch.push(textChunk('ccv3', cardB64(cards.v3)));
+  return ch;
+}
+
+/* ---------- сборка итогового файла ---------- */
+function isImageFmt(f){ return /^(PNG|JPEG|WebP|GIF)$/.test(f || ''); }
+function isDirty(){
+  var i = window.CURRENT_INFO;
+  return !!(i && i._ed && (i._ed.dirtyCard || i._ed.dirtyExtra));
+}
+async function buildOutput(info, original){
+  var st = info._ed, u8 = info.bytes, fmt = info.format || '';
+  var edited = !original && st && (st.dirtyCard || st.dirtyExtra);
+  var mimeOrig = (info.file.mime && info.file.mime !== '—') ? info.file.mime : (MIME[sniff(u8)] || 'application/octet-stream');
+  if(!edited) return {blob: new Blob([u8], {type: mimeOrig}), name: info.file.name, edited: false};
+  if(st.dirtyCard && !st.work) throw new Error('Нет данных карточки.');
+  var cards = st.dirtyCard ? cardsOf(st.work) : null;
+  var useV3 = st.opts.v3, useV2 = st.opts.v2;
+  if(st.dirtyCard && !useV3 && !useV2) throw new Error('Отметьте хотя бы один формат записи: ccv3 и/или chara.');
+  var ext = extOf(info.file.name);
+  var name = stemOf(info.file.name) + '_edited' + (ext ? '.' + ext : '');
+  var parts, mime = mimeOrig;
+  if(fmt === 'PNG'){
+    parts = pngRewrite(u8, st, cards ? cardChunksFor(cards, useV3, useV2) : []);
+    mime = 'image/png';
+  } else if(fmt === 'JPEG'){
+    parts = jpegRewrite(u8, st, cards ? cardB64(useV3 ? cards.v3 : cards.v2) : null);
+  } else if(fmt === 'WebP'){
+    parts = webpRewrite(u8, st, cards ? cardB64(useV3 ? cards.v3 : cards.v2) : null);
+  } else if(fmt === 'GIF'){
+    parts = gifRewrite(u8, st, cards ? cardB64(useV3 ? cards.v3 : cards.v2) : null);
+  } else if(fmt === 'JSON' || /^Текстовый/.test(fmt)){
+    if(!cards) throw new Error('Нечего записывать.');
+    parts = [JSON.stringify(useV3 ? cards.v3 : cards.v2, null, 2)];
+    name = stemOf(info.file.name) + '_edited.json'; mime = 'application/json';
+  } else {
+    throw new Error('Для формата «' + fmt + '» запись в исходный файл не поддерживается. Скачайте JSON карточки.');
+  }
+  return {blob: new Blob(parts, {type: mime}), name: name, edited: true};
+}
+async function doDownload(info, original){
+  try{
+    var r = await buildOutput(info, original);
+    saveBlob(r.blob, r.name);
+  }catch(e){ window.__showErr('Не удалось сформировать файл: ' + e.message); }
+}
+async function doConvertPng(info){
+  try{
+    var st = info._ed;
+    if(!st || !st.work) throw new Error('Сначала создайте или откройте карточку.');
+    var png = await toPngBytes(info.bytes);
+    var cards = cardsOf(st.work);
+    var parts = pngRewrite(png, {dirtyCard: true, extras: (st.extras || []).filter(function(e){ return e.isNew; })}, cardChunksFor(cards, st.opts.v3, st.opts.v2));
+    saveBlob(new Blob(parts, {type: 'image/png'}), stemOf(info.file.name) + '_card.png');
+  }catch(e){ window.__showErr('Конвертация не удалась: ' + e.message); }
+}
+
+/* ====================================================================
+   РЕДАКТОР
+   ==================================================================== */
+function ensureState(info){
+  if(info._ed) return info._ed;
+  var cand = null, bk = null;
+  (info.cands || []).forEach(function(c){ if(c.type === 'card' && !cand) cand = c; if(c.type === 'book' && !bk) bk = c; });
+  var work = null;
+  if(cand) work = normCard(cand.json);
+  else if(bk){
+    work = newWork();
+    try{ work.data.character_book = bookFromAny(bk.json, info.file.name); }catch(e){}
+  }
+  var extras = [];
+  (info.texts || []).forEach(function(t){
+    if(!/^PNG (tEXt|zTXt|iTXt)$/.test(t.src) || t.off === undefined) return;
+    if(/^(chara|ccv3)$/i.test(t.key) || t.key.indexOf('chara-ext-asset_') === 0) return;
+    extras.push({key: t.key, value: t.value, src: t.src, off: t.off, changed: false, deleted: false});
+  });
+  info._ed = {work: work, dirtyCard: false, dirtyExtra: false, extras: extras, opts: {v3: true, v2: true}, statusEl: null};
+  return info._ed;
+}
+function dlLabel(info){
+  var st = info._ed, dirty = st && (st.dirtyCard || st.dirtyExtra);
+  if(!isImageFmt(info.format)) return dirty ? '⬇ Скачать (с изменениями)' : '⬇ Скачать файл';
+  return dirty ? '⬇ Скачать изображение (с изменениями)' : '⬇ Скачать изображение';
+}
+function refresh(info){
+  var st = info._ed; if(!st) return;
+  var dirty = st.dirtyCard || st.dirtyExtra;
+  if(st.statusEl){ st.statusEl.className = 'badge' + (dirty ? ' warn' : ''); st.statusEl.textContent = dirty ? 'есть изменения' : 'без изменений'; }
+  (info._dlBtns || []).forEach(function(b){ b.textContent = dlLabel(info); });
+}
+function touchCard(info){ info._ed.dirtyCard = true; refresh(info); }
+function touchExtra(info){ info._ed.dirtyExtra = true; refresh(info); }
+
+function field(info, d, key, label, type, rows){
+  var f = el('div', {class: 'ed-f'});
+  var tok = el('span', {class: 'mut', style: 'font-weight:400;font-size:12px'});
+  f.appendChild(el('label', null, el('span', null, label, el('code', {text: key})), type === 'ta' ? tok : null));
+  var inp = type === 'ta' ? el('textarea', {class: 'ed-in', rows: rows || 4, spellcheck: 'false'}) : el('input', {class: 'ed-in', type: 'text'});
+  var v = d[key];
+  inp.value = (v === undefined || v === null) ? '' : String(v);
+  function upd(){ if(type === 'ta') tok.textContent = inp.value.length + ' симв · ≈' + estTokens(inp.value) + ' ток.'; }
+  inp.addEventListener('input', function(){ d[key] = inp.value; upd(); touchCard(info); });
+  upd();
+  f.appendChild(inp);
+  return f;
+}
+function listEd(info, d, key, label){
+  var wrap = el('div', {class: 'ed-f'}), list = el('div');
+  wrap.appendChild(el('label', null, el('span', null, label, el('code', {text: key}))));
+  function draw(){
+    list.innerHTML = '';
+    var arr = Array.isArray(d[key]) ? d[key] : [];
+    arr.forEach(function(v, i){
+      var ta = el('textarea', {class: 'ed-in', rows: 4, spellcheck: 'false'});
+      ta.value = String(v);
+      ta.addEventListener('input', function(){ d[key][i] = ta.value; touchCard(info); });
+      var del = btn('✕', function(){ d[key].splice(i, 1); touchCard(info); draw(); }, 'sm');
+      list.appendChild(el('div', {class: 'ed-row'}, el('div', {style: 'flex:1;min-width:0'}, el('div', {class: 'mut', style: 'font-size:12px', text: '#' + (i + 1)}), ta), del));
+    });
+    if(!arr.length) list.appendChild(el('div', {class: 'mut', style: 'margin-bottom:6px', text: '(пусто)'}));
+  }
+  wrap.appendChild(list);
+  wrap.appendChild(btn('＋ Добавить', function(){ if(!Array.isArray(d[key])) d[key] = []; d[key].push(''); touchCard(info); draw(); }, 'sm'));
+  draw();
+  return wrap;
+}
+
+function bookArea(info, box, msg, isErr){
+  var st = info._ed, d = st.work.data;
+  box.innerHTML = '';
+  var book = isObj(d.character_book) ? d.character_book : null;
+  if(!book){
+    box.appendChild(el('div', {class: 'infobox', text: 'В этой карточке нет лорбука (character_book). Добавьте поле лорбука, затем вставьте JSON-код в него или перетащите JSON-файл.'}));
+    box.appendChild(btn('➕ Добавить поле лорбука', function(){
+      d.character_book = {name: '', description: '', scan_depth: 100, token_budget: 500, recursive_scanning: false, extensions: {}, entries: []};
+      touchCard(info);
+      bookArea(info, box, 'Поле лорбука добавлено — теперь вставьте JSON или перетащите файл в область ниже.');
+    }, 'primary'));
+    return;
+  }
+  var entries = Array.isArray(book.entries) ? book.entries : [];
+  var tok = 0;
+  entries.forEach(function(e){ if(isObj(e) && typeof e.content === 'string') tok += estTokens(e.content); });
+  box.appendChild(el('div', {class: 'row', style: 'margin-bottom:10px'},
+    badge('Записей: ' + entries.length, entries.length ? 'ok' : 'warn'),
+    badge('≈' + tok + ' ток.'),
+    book.name ? badge('«' + book.name + '»', 'pur') : null
+  ));
+  var nameIn = el('input', {class: 'ed-in', type: 'text', placeholder: 'Название лорбука'});
+  nameIn.value = book.name || '';
+  nameIn.addEventListener('input', function(){ book.name = nameIn.value; touchCard(info); });
+  box.appendChild(el('div', {class: 'ed-f'}, el('label', null, el('span', null, 'Название лорбука', el('code', {text: 'character_book.name'}))), nameIn));
+
+  var ta = el('textarea', {class: 'ed-in mono', rows: 6, spellcheck: 'false', placeholder: 'Вставьте сюда JSON-код лорбука (SillyTavern World Info, character_book, Chub, RisuAI, Agnai, NovelAI) — он применится автоматически при вставке…'});
+  var fin = el('input', {type: 'file', accept: '.json,.txt,application/json', style: 'display:none'});
+  var mode = el('select', {class: 'ed-in', style: 'width:auto'}, el('option', {value: 'replace', text: 'Заменить текущий лорбук'}), el('option', {value: 'merge', text: 'Добавить записи к существующим'}));
+  var msgEl = el('div', {style: 'margin-top:8px;font-size:13px'});
+  if(msg) { msgEl.className = isErr ? 'bad' : 'good'; msgEl.textContent = (isErr ? '✗ ' : '✓ ') + msg; }
+
+  function apply(text, fname){
+    try{
+      var nb = bookFromAny(text, fname);
+      if(mode.value === 'merge' && entries.length){
+        var all = entries.concat(nb.entries);
+        all.forEach(function(e, i){ e.id = i; });
+        book.entries = all;
+        if(!book.name && nb.name) book.name = nb.name;
+        touchCard(info);
+        bookArea(info, box, 'Добавлено записей: ' + nb.entries.length + '. Всего: ' + all.length + '.');
+      } else {
+        d.character_book = nb;
+        touchCard(info);
+        bookArea(info, box, 'Лорбук прикреплён: записей — ' + nb.entries.length + (nb.name ? ', название «' + nb.name + '»' : '') + '.');
+      }
+    }catch(e){
+      msgEl.className = 'bad';
+      msgEl.textContent = '✗ ' + (e instanceof SyntaxError ? 'Некорректный JSON: ' + e.message : e.message);
+    }
+  }
+  ta.addEventListener('paste', function(){ setTimeout(function(){ if(ta.value.trim()) apply(ta.value, null); }, 30); });
+  fin.addEventListener('change', function(){
+    var f = fin.files && fin.files[0]; fin.value = '';
+    if(f) readText(f).then(function(t){ apply(t, f.name); });
+  });
+  var dz = el('div', {class: 'dz', 'data-dz': '1'},
+    el('div', {style: 'font-weight:600;margin-bottom:2px', text: '📥 Перетащите сюда JSON-файл лорбука'}),
+    el('div', {class: 'mut', style: 'margin-bottom:8px', text: 'или вставьте JSON-код в поле ниже / выберите файл. Поддерживаются форматы: character_book (V2/V3), SillyTavern World Info, Chub, RisuAI, Agnai, NovelAI, а также целая карточка (будет взят её лорбук).'}),
+    ta,
+    el('div', {class: 'row', style: 'margin-top:8px'},
+      btn('Прикрепить из поля', function(){ if(!ta.value.trim()){ msgEl.className = 'bad'; msgEl.textContent = '✗ Поле пустое.'; return; } apply(ta.value, null); }, 'primary sm'),
+      btn('Выбрать файл JSON…', function(){ fin.click(); }, 'sm'),
+      mode,
+      el('span', {class: 'sp'}),
+      btn('🗑 Удалить лорбук', function(){ delete d.character_book; touchCard(info); bookArea(info, box, 'Лорбук удалён из карточки.'); }, 'sm')
+    ),
+    fin, msgEl
+  );
+  dz._onDrop = function(dt){
+    var f = dt && dt.files && dt.files[0];
+    if(f){ readText(f).then(function(t){ apply(t, f.name); }); return; }
+    var t = dt && dt.getData && dt.getData('text/plain');
+    if(t){ ta.value = t; apply(t, null); }
+  };
+  box.appendChild(dz);
+  var det = el('details', {style: 'margin-top:10px'}, el('summary', {class: 'mut', style: 'cursor:pointer', text: 'Текущий лорбук в карточке (JSON)'}));
+  var filled = false;
+  det.addEventListener('toggle', function(){
+    if(det.open && !filled){ filled = true; det.appendChild(el('div', {class: 'row', style: 'margin-top:6px'}, copyBtn(function(){ return JSON.stringify(book, null, 2); }, 'Копировать JSON лорбука'))); det.appendChild(jsonPre(book)); }
+  });
+  box.appendChild(det);
+}
+
+function cardForm(info, box){
+  var st = info._ed, d = st.work.data;
+  box.appendChild(el('h3', {text: 'Основные поля'}));
+  var g = el('div', {class: 'ed-grid'});
+  g.append(field(info, d, 'name', 'Имя', 'input'), field(info, d, 'nickname', 'Псевдоним (V3)', 'input'),
+           field(info, d, 'creator', 'Создатель', 'input'), field(info, d, 'character_version', 'Версия персонажа', 'input'));
+  box.appendChild(g);
+  box.appendChild(field(info, d, 'description', 'Описание', 'ta', 8));
+  box.appendChild(field(info, d, 'personality', 'Личность', 'ta', 4));
+  box.appendChild(field(info, d, 'scenario', 'Сценарий', 'ta', 4));
+  box.appendChild(field(info, d, 'first_mes', 'Первое сообщение', 'ta', 7));
+  box.appendChild(field(info, d, 'mes_example', 'Примеры диалогов', 'ta', 7));
+  box.appendChild(el('h3', {text: 'Приветствия'}));
+  box.appendChild(listEd(info, d, 'alternate_greetings', 'Альтернативные приветствия'));
+  box.appendChild(listEd(info, d, 'group_only_greetings', 'Групповые приветствия (V3)'));
+  box.appendChild(el('h3', {text: 'Промпты и заметки'}));
+  box.appendChild(field(info, d, 'system_prompt', 'Системный промпт', 'ta', 4));
+  box.appendChild(field(info, d, 'post_history_instructions', 'Инструкции после истории', 'ta', 4));
+  box.appendChild(field(info, d, 'creator_notes', 'Заметки автора', 'ta', 5));
+
+  box.appendChild(el('h3', {text: 'Теги и источники'}));
+  var tagF = el('div', {class: 'ed-f'}, el('label', null, el('span', null, 'Теги (через запятую)', el('code', {text: 'tags'}))));
+  var tagIn = el('input', {class: 'ed-in', type: 'text'});
+  tagIn.value = (Array.isArray(d.tags) ? d.tags : []).join(', ');
+  tagIn.addEventListener('input', function(){ d.tags = listify(tagIn.value); touchCard(info); });
+  tagF.appendChild(tagIn); box.appendChild(tagF);
+  var srcF = el('div', {class: 'ed-f'}, el('label', null, el('span', null, 'Источники (по одному в строке, V3)', el('code', {text: 'source'}))));
+  var srcIn = el('textarea', {class: 'ed-in mono', rows: 2, spellcheck: 'false'});
+  srcIn.value = Array.isArray(d.source) ? d.source.join('\n') : (d.source ? String(d.source) : '');
+  srcIn.addEventListener('input', function(){
+    var arr = srcIn.value.split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
+    if(arr.length) d.source = arr; else delete d.source;
+    touchCard(info);
+  });
+  srcF.appendChild(srcIn); box.appendChild(srcF);
+
+  box.appendChild(el('h3', {text: 'Лорбук (character_book)'}));
+  var bookBox = el('div');
+  box.appendChild(bookBox);
+  bookArea(info, bookBox);
+
+  box.appendChild(el('h3', {text: 'Расширения (extensions, JSON)'}));
+  var exTa = el('textarea', {class: 'ed-in mono', rows: 8, spellcheck: 'false'});
+  exTa.value = JSON.stringify(d.extensions || {}, null, 2);
+  var exSt = el('div', {style: 'font-size:12px;margin-top:4px', class: 'mut', text: 'Данные приложений (SillyTavern, Chub, Risu…). Правьте осторожно.'});
+  exTa.addEventListener('input', function(){
+    try{
+      var pv = JSON.parse(exTa.value || '{}');
+      if(!isObj(pv)) throw new Error('должен быть объект {…}');
+      d.extensions = pv; exSt.className = 'good'; exSt.textContent = '✓ JSON корректен'; touchCard(info);
+    }catch(e){ exSt.className = 'bad'; exSt.textContent = '✗ ' + e.message + ' (применено последнее корректное значение)'; }
+  });
+  box.appendChild(exTa); box.appendChild(exSt);
+
+  box.appendChild(el('h3', {text: 'Весь JSON карточки (для продвинутых)'}));
+  var rawTa = el('textarea', {class: 'ed-in mono', rows: 10, spellcheck: 'false'});
+  rawTa.value = JSON.stringify(st.work, null, 2);
+  var rawSt = el('div', {style: 'font-size:12px;margin-top:4px', class: 'mut', text: 'Здесь можно отредактировать вообще любое поле. «Применить JSON» заменит все поля формы.'});
+  box.appendChild(rawTa);
+  box.appendChild(el('div', {class: 'row', style: 'margin-top:6px'},
+    btn('↻ Обновить из формы', function(){ rawTa.value = JSON.stringify(st.work, null, 2); rawSt.className = 'mut'; rawSt.textContent = 'Обновлено.'; }, 'sm'),
+    btn('Применить JSON', function(){
+      try{
+        var pj = JSON.parse(rawTa.value);
+        if(!isCardLike(pj)) throw new Error('JSON не похож на карточку персонажа (нужен spec/data или поля name, description…).');
+        st.work = normCard(pj); touchCard(info);
+        info._edRender();
+      }catch(e){ rawSt.className = 'bad'; rawSt.textContent = '✗ ' + e.message; }
+    }, 'sm primary')
+  ));
+  box.appendChild(rawSt);
+}
+
+function extrasForm(info, box){
+  var st = info._ed;
+  box.appendChild(el('h3', {text: 'Прочие текстовые метаданные (PNG tEXt / zTXt / iTXt)'}));
+  if(info.format !== 'PNG'){
+    box.appendChild(el('div', {class: 'mut', text: 'Редактирование отдельных текстовых полей доступно только для PNG. Для этого формата доступна запись карточки.'}));
+    return;
+  }
+  var list = el('div');
+  function draw(){
+    list.innerHTML = '';
+    if(!st.extras.length) list.appendChild(el('div', {class: 'mut', style: 'margin-bottom:8px', text: 'Других текстовых полей в файле нет. Можно добавить своё.'}));
+    st.extras.forEach(function(e, idx){
+      var ta = el('textarea', {class: 'ed-in mono', rows: 3, spellcheck: 'false'});
+      ta.value = e.value || '';
+      ta.addEventListener('input', function(){ e.value = ta.value; e.changed = true; touchExtra(info); });
+      var row = el('div', {class: 'blk' + (e.deleted ? ' ex-del' : '')});
+      var head = el('div', {class: 'bh'});
+      if(e.isNew){
+        var ki = el('input', {class: 'ed-in', type: 'text', placeholder: 'Ключ (keyword), 1–79 символов', style: 'max-width:280px'});
+        ki.value = e.key || '';
+        ki.addEventListener('input', function(){ e.key = ki.value; touchExtra(info); });
+        head.append(ki, el('span', {class: 'sp'}), badge('новое', 'ok'), btn('✕', function(){ st.extras.splice(idx, 1); touchExtra(info); draw(); }, 'sm'));
+      } else {
+        head.append(el('div', {class: 'bt'}, el('code', {style: 'color:var(--tx);font-size:13px', text: e.key})), badge(e.src, 'pur'),
+          btn(e.deleted ? '↩ Вернуть' : '🗑 Удалить', function(){ e.deleted = !e.deleted; touchExtra(info); draw(); }, 'sm'));
+      }
+      row.append(head, el('div', {style: 'padding:8px'}, ta));
+      list.appendChild(row);
+    });
+  }
+  box.appendChild(list);
+  box.appendChild(btn('＋ Добавить текстовое поле', function(){ st.extras.push({key: '', value: '', isNew: true}); touchExtra(info); draw(); }, 'sm'));
+  draw();
+}
+
+function saveForm(info, box){
+  var st = info._ed;
+  box.appendChild(el('h3', {text: 'Сохранение'}));
+  var fmt = info.format;
+  if(st.work){
+    var opt = el('div', {class: 'row', style: 'margin-bottom:8px'});
+    function chk(label, key){
+      var c = el('input', {type: 'checkbox'}); c.checked = st.opts[key];
+      c.addEventListener('change', function(){ st.opts[key] = c.checked; });
+      return el('label', {class: 'ed-chk'}, c, label);
+    }
+    if(fmt === 'PNG') opt.append(el('span', {class: 'mut', text: 'Записать в PNG:'}), chk('ccv3 (V3)', 'v3'), chk('chara (V2)', 'v2'), el('span', {class: 'mut', style: 'font-size:12px', text: '(SillyTavern пишет оба блока; при чтении приоритет у ccv3)'}));
+    else if(isImageFmt(fmt)) opt.append(el('span', {class: 'mut', text: 'Версия карточки для записи:'}), chk('V3', 'v3'), chk('V2', 'v2'), el('span', {class: 'mut', style: 'font-size:12px', text: '(если отмечены обе — используется V3)'}));
+    else opt.append(el('span', {class: 'mut', text: 'Версия JSON:'}), chk('V3', 'v3'), chk('V2', 'v2'), el('span', {class: 'mut', style: 'font-size:12px', text: '(если отмечены обе — V3)'}));
+    box.appendChild(opt);
+  }
+  if(fmt === 'JPEG') box.appendChild(el('div', {class: 'warnbox', text: 'JPEG не имеет стандартного места для карточки персонажа: данные записываются в сегмент COM (base64, до 64 КБ). Эту карточку прочитает img_META, но SillyTavern — нет. Для SillyTavern используйте «Конвертировать в PNG».'}));
+  if(fmt === 'WebP') box.appendChild(el('div', {class: 'warnbox', text: 'WebP не имеет стандартного места для карточки персонажа: данные записываются в нестандартный RIFF-блок «CHAR». Эту карточку прочитает img_META, но SillyTavern — нет. Для SillyTavern используйте «Конвертировать в PNG».'}));
+  if(fmt === 'GIF') box.appendChild(el('div', {class: 'warnbox', text: 'GIF: карточка записывается в блок «Comment» (base64). Для SillyTavern используйте «Конвертировать в PNG».'}));
+  if(!isImageFmt(fmt) && fmt !== 'JSON' && !/^Текстовый/.test(fmt)) box.appendChild(el('div', {class: 'warnbox', text: 'Для формата «' + fmt + '» перезапись архива не поддерживается — доступно скачивание JSON карточки.'}));
+
+  var bar = el('div', {class: 'ed-save'});
+  var mainDl = btn(dlLabel(info), function(){ doDownload(info, false); }, 'primary');
+  info._dlBtns = info._dlBtns || []; info._dlBtns.push(mainDl);
+  bar.appendChild(mainDl);
+  bar.appendChild(btn('⬇ Оригинал без изменений', function(){ doDownload(info, true); }));
+  if(st.work){
+    bar.appendChild(btn('Скачать JSON карточки', function(){
+      var cards = cardsOf(st.work);
+      var nm = String(st.work.data.name || 'card').replace(/[\\/:*?"<>|]/g, '_');
+      saveBlob(new Blob([JSON.stringify(st.opts.v3 || !st.opts.v2 ? cards.v3 : cards.v2, null, 2)], {type: 'application/json'}), nm + '.json');
+    }));
+    if(isImageFmt(fmt) && fmt !== 'PNG') bar.appendChild(btn('🖼 Конвертировать в PNG и скачать', function(){ doConvertPng(info); }));
+    bar.appendChild(btn('👁 Применить к просмотру', function(){ applyView(info); }));
+  }
+  bar.appendChild(btn('↺ Сбросить все изменения', function(){
+    if(isDirty() && !confirm('Отменить все изменения и вернуться к исходным данным?')) return;
+    if(info._origCands){ info.cands = info._origCands; info._origCands = null; }
+    info._ed = null; info._edSec = null; info._dlBtns = []; info._edOpen = true;
+    showResult(info);
+    var s = document.getElementById('sec-editor'); if(s) s.scrollIntoView();
+  }));
+  box.appendChild(bar);
+}
+
+function applyView(info){
+  var st = info._ed;
+  if(!st || !st.work) return;
+  var cards = cardsOf(st.work);
+  if(!info._origCands) info._origCands = info.cands;
+  info.cands = [{src: 'Редактор', key: 'edited', json: (st.opts.v3 || !st.opts.v2) ? cards.v3 : cards.v2, steps: [], raw: null, type: 'card'}];
+  info._edOpen = true;
+  showResult(info);
+  var s = document.getElementById('sec-editor'); if(s) s.scrollIntoView();
+}
+
+function buildEditor(info){
+  var st = ensureState(info);
+  var s = sec('sec-editor', '✏️ Редактор метаданных');
+  var status = el('span', {class: 'badge', text: 'без изменений'});
+  s.firstChild.appendChild(status);
+  st.statusEl = status;
+  s.appendChild(el('div', {class: 'infobox', html: 'Все правки делаются в <b>копии</b> данных в памяти — исходный файл не изменяется. Нажмите «Скачать», чтобы получить файл в том же формате с новыми метаданными. Картинка (пиксели) остаётся нетронутой.'}));
+  var box = el('div');
+  s.appendChild(box);
+  info._edRender = function(){ box.innerHTML = ''; renderForm(info, box); };
+  info._edRender();
+  s.hidden = !info._edOpen;
+  refresh(info);
+  return s;
+}
+function renderForm(info, box){
+  var st = info._ed;
+  if(!st.work){
+    box.appendChild(el('div', {class: 'infobox', text: 'В файле не найдено карточки персонажа. Можно создать новую карточку и встроить её в изображение.'}));
+    box.appendChild(btn('➕ Создать пустую карточку', function(){ st.work = newWork(); touchCard(info); info._edRender(); }, 'primary'));
+  } else cardForm(info, box);
+  extrasForm(info, box);
+  saveForm(info, box);
+}
+function editorSection(info){
+  if(!info._edSec) info._edSec = buildEditor(info);
+  return info._edSec;
+}
+function toggleEditor(info){
+  var s = editorSection(info);
+  s.hidden = !s.hidden;
+  info._edOpen = !s.hidden;
+  buildNav();
+  if(!s.hidden) s.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+/* ====================================================================
+   ИНТЕГРАЦИЯ С ОСНОВНЫМ СКРИПТОМ (обёртки)
+   ==================================================================== */
+// 1) Смещения текстовых чанков PNG (для удаления/замены)
+function tagOffsets(info){
+  if(info.format !== 'PNG') return;
+  var u8 = info.bytes, dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), p = 8, list = [];
+  while(p + 12 <= u8.length){
+    var len = dv.getUint32(p), end = p + 12 + len;
+    if(end > u8.length) break;
+    var type = latin1(u8.subarray(p + 4, p + 8));
+    if(type === 'tEXt' || type === 'zTXt' || type === 'iTXt'){
+      var d = u8.subarray(p + 8, p + 8 + len), z = d.indexOf(0), kb = d.subarray(0, z < 0 ? d.length : z);
+      list.push({src: 'PNG ' + type, key: type === 'iTXt' ? utf8or1(kb).s : latin1(kb), off: p});
+    }
+    if(type === 'IEND') break;
+    p = end;
+  }
+  var used = {};
+  list.forEach(function(c){
+    for(var i = 0; i < info.texts.length; i++){
+      var t = info.texts[i];
+      if(!used[i] && t.src === c.src && t.key === c.key && t.off === undefined){ t.off = c.off; used[i] = 1; break; }
+    }
+  });
+}
+var pendingMeta = null;
+var _analyze = analyze;
+analyze = async function(file){
+  var meta = pendingMeta; pendingMeta = null;
+  var info = await _analyze(file);
+  try{ tagOffsets(info); }catch(e){}
+  if(meta){
+    if(meta.url) info.file.url = meta.url;
+    if(meta.note) info.notes.unshift(meta.note);
+  }
+  return info;
+};
+var _handleFile = handleFile;
+handleFile = function(file, meta){
+  if(!(meta && meta.confirmed) && isDirty() && !confirm('Есть несохранённые изменения метаданных. Открыть другой файл и потерять их?')) return Promise.resolve();
+  pendingMeta = meta || null;
+  return _handleFile(file);
+};
+var _showResult = showResult;
+showResult = function(info){
+  window.CURRENT_INFO = info;
+  info._dlBtns = info._dlBtns || [];
+  _showResult(info);
+  var sc = document.querySelector('#side .side-card');
+  if(sc){
+    var b1 = btn(dlLabel(info), function(){ doDownload(info, false); }, 'primary sm');
+    info._dlBtns.push(b1);
+    sc.appendChild(el('div', {class: 'row', style: 'margin-top:10px'}, b1, btn('✏️ Править', function(){ toggleEditor(info); }, 'sm')));
+  }
+};
+var _buildNav = buildNav;
+buildNav = function(){
+  _buildNav();
+  var nav = document.querySelector('#side .nav');
+  if(!nav) return;
+  Array.prototype.slice.call(nav.querySelectorAll('a')).forEach(function(a){
+    var t = document.getElementById((a.getAttribute('href') || '').slice(1));
+    if(t && t.hidden) a.remove();
+  });
+};
+var _renderHero = renderHero;
+renderHero = function(info, cand, onTab){
+  var s = _renderHero(info, cand, onTab);
+  var rows = s.querySelectorAll('.hero-grid .row'), acts = rows[rows.length - 1];
+  if(acts){
+    var dl = btn(dlLabel(info), function(){ doDownload(info, false); }, 'primary sm');
+    info._dlBtns = info._dlBtns || [];
+    info._dlBtns.push(dl);
+    acts.insertBefore(btn('✏️ Редактировать', function(){ toggleEditor(info); }, 'sm'), acts.firstChild);
+    acts.insertBefore(dl, acts.firstChild);
+  }
+  var f = document.createDocumentFragment();
+  f.appendChild(s);
+  f.appendChild(editorSection(info));
+  return f;
+};
+var _renderImageInfo = renderImageInfo;
+renderImageInfo = function(info){
+  var frag = _renderImageInfo(info);
+  if(info.file.url){
+    var t = frag.querySelector('table.kv');
+    if(t){
+      var a = el('a', {href: info.file.url, target: '_blank', rel: 'noopener noreferrer', text: info.file.url, style: 'word-break:break-all'});
+      var tr = el('tr', null, el('th', {text: 'Загружено по ссылке'}), el('td', null, a));
+      t.insertBefore(tr, t.firstChild);
+    }
+  }
+  return frag;
+};
+document.getElementById('btnReset').addEventListener('click', function(){ window.CURRENT_INFO = null; });
+window.addEventListener('beforeunload', function(e){ if(isDirty()){ e.preventDefault(); e.returnValue = ''; } });
+
+/* зоны drop внутри редактора (лорбук): перехват в фазе capture, чтобы глобальный обработчик не открыл файл как новое изображение */
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function(ev){
+  window.addEventListener(ev, function(e){
+    var z = e.target && e.target.closest ? e.target.closest('[data-dz]') : null;
+    if(!z) return;
+    e.preventDefault(); e.stopPropagation();
+    if(ev === 'drop'){ z.classList.remove('over'); hideDragOverlay(); if(z._onDrop) z._onDrop(e.dataTransfer); }
+    else if(ev === 'dragleave') z.classList.remove('over');
+    else { z.classList.add('over'); hideDragOverlay(); try{ e.dataTransfer.dropEffect = 'copy'; }catch(_){} }
+  }, true);
+});
+
+/* ====================================================================
+   ЗАГРУЗКА ПО ССЫЛКЕ
+   ==================================================================== */
+var PROXIES = [
+  function(u){ return 'https://corsproxy.io/?url=' + encodeURIComponent(u); },
+  function(u){ return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
+  function(u){ return 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u); }
+];
+async function fetchBytes(url, say, validate){
+  var tries = [{u: url, via: 'напрямую'}], lastErr = null;
+  PROXIES.forEach(function(f, i){ tries.push({u: f(url), via: 'через CORS-прокси #' + (i + 1)}); });
+  for(var i = 0; i < tries.length; i++){
+    var t = tries[i];
+    try{
+      if(i && say) say('Прямой доступ закрыт (CORS/сеть) — повтор ' + t.via + '…');
+      var ctrl = new AbortController(), tm = setTimeout(function(){ ctrl.abort(); }, 30000), r;
+      try{ r = await fetch(t.u, {signal: ctrl.signal, redirect: 'follow'}); }
+      finally{ clearTimeout(tm); }
+      if(!r.ok){
+        lastErr = new Error('HTTP ' + r.status + ' (' + t.via + ')');
+        if(i === 0 && (r.status === 404 || r.status === 410)){ lastErr.fatal = true; throw lastErr; }
+        continue;
+      }
+      var buf = new Uint8Array(await r.arrayBuffer());
+      if(validate && !validate(buf)){ lastErr = new Error('Сервер вернул неожиданный ответ (' + t.via + ')'); continue; }
+      return {bytes: buf, type: r.headers.get('content-type') || '', via: t.via};
+    }catch(e){
+      if(e && e.fatal) throw new Error('Ресурс не найден (HTTP 404). Проверьте ссылку.');
+      lastErr = e;
+    }
+  }
+  throw new Error('Не удалось загрузить данные (' + (lastErr && lastErr.message ? lastErr.message : 'ошибка сети') + '). Возможно, сайт блокирует запросы из браузера — скачайте файл вручную и перетащите его сюда.');
+}
+function chubCardFromNode(node, path){
+  var def = node.definition || {}, creator = path.split('/')[0];
+  var data = {
+    name: def.name || node.name || '', description: def.personality || '', personality: def.tavern_personality || '',
+    scenario: def.scenario || '', first_mes: def.first_message || '', mes_example: def.example_dialogs || '',
+    creator_notes: def.description || node.description || '', system_prompt: def.system_prompt || '',
+    post_history_instructions: def.post_history_instructions || '',
+    alternate_greetings: Array.isArray(def.alternate_greetings) ? def.alternate_greetings : [],
+    tags: Array.isArray(node.topics) ? node.topics : [], creator: creator, character_version: '',
+    extensions: isObj(def.extensions) ? def.extensions : {}
+  };
+  if(isObj(def.embedded_lorebook)) data.character_book = def.embedded_lorebook;
+  return {spec: 'chara_card_v2', spec_version: '2.0', data: data};
+}
+async function chubChar(path, say){
+  var slug = path.split('/')[1], node = null;
+  say('Chub.ai: запрос данных персонажа (API)…');
+  var hosts = ['https://api.chub.ai', 'https://gateway.chub.ai'];
+  for(var i = 0; i < hosts.length && !node; i++){
+    try{
+      var r = await fetchBytes(hosts[i] + '/api/characters/' + path + '?full=true', say, isJsonBytes);
+      var j = JSON.parse(utf8or1(r.bytes).s);
+      if(j && j.node && j.node.definition) node = j.node;
+    }catch(e){ if(/404/.test(e.message)) break; }
+  }
+  var rawUrl = 'https://avatars.charhub.io/avatars/' + path + '/chara_card_v2.png';
+  if(!node){
+    say('API недоступен — загрузка готовой PNG-карточки…');
+    var r2 = await fetchBytes(rawUrl, say, isPngBytes);
+    return {bytes: r2.bytes, name: slug + '.png', type: 'image/png', note: 'Chub.ai: загружена готовая PNG-карточка с avatars.charhub.io (API недоступен).'};
+  }
+  var card = chubCardFromNode(node, path), img = null;
+  say('Chub.ai: загрузка изображения…');
+  var imgUrls = [node.max_res_url, node.avatar_url, rawUrl, 'https://avatars.charhub.io/avatars/' + path + '/avatar.webp'].filter(Boolean);
+  for(var k = 0; k < imgUrls.length && !img; k++){
+    try{ img = await fetchBytes(imgUrls[k], say, isImgBytes); }catch(e){}
+  }
+  if(!img){
+    return {bytes: enc8(JSON.stringify(card, null, 2)), name: slug + '.json', type: 'application/json', note: 'Chub.ai: изображение загрузить не удалось — показаны данные карточки из API (JSON).'};
+  }
+  var png = img.bytes;
+  if(!isPngBytes(png)){ say('Конвертация изображения в PNG…'); png = await toPngBytes(png); }
+  var cards = cardsOf(card);
+  var parts = pngRewrite(png, {dirtyCard: true, extras: []}, cardChunksFor(cards, true, true));
+  var out = new Uint8Array(await new Blob(parts).arrayBuffer());
+  return {bytes: out, name: slug + '.png', type: 'image/png', note: 'Chub.ai: данные карточки получены из API Chub (актуальное определение) и встроены в изображение персонажа (блоки chara + ccv3).'};
+}
+async function chubLore(path, say){
+  var slug = path.split('/')[1];
+  say('Chub.ai: запрос данных лорбука…');
+  var r = await fetchBytes('https://api.chub.ai/api/lorebooks/' + path, say, isJsonBytes);
+  var meta = JSON.parse(utf8or1(r.bytes).s);
+  var id = meta && meta.node && meta.node.id;
+  if(!id) throw new Error('В ответе Chub нет идентификатора лорбука.');
+  say('Chub.ai: загрузка лорбука…');
+  var f = await fetchBytes('https://api.chub.ai/api/v4/projects/' + id + '/repository/files/raw%252Fsillytavern_raw.json/raw', say, isJsonBytes);
+  return {bytes: f.bytes, name: slug + '.json', type: 'application/json', note: 'Chub.ai: загружен отдельный лорбук (World Info).'};
+}
+async function generic(u, say){
+  var url = u.href;
+  var gh = u.hostname === 'github.com' && u.pathname.match(/^\/([^/]+)\/([^/]+)\/blob\/(.+)$/);
+  if(gh) url = 'https://raw.githubusercontent.com/' + gh[1] + '/' + gh[2] + '/' + gh[3];
+  say('Загрузка файла…');
+  var r = await fetchBytes(url, say, function(b){ return !!sniff(b); });
+  var last = decodeURIComponent((u.pathname.split('/').filter(Boolean).pop()) || 'download');
+  return {bytes: r.bytes, name: fixName(last, r.bytes), type: MIME[sniff(r.bytes)] || r.type};
+}
+async function resolveSource(raw, say){
+  var s = raw.trim();
+  if(/^(www\.|venus\.)?(chub\.ai|characterhub\.org)\//i.test(s)) s = 'https://' + s;
+  else if(!/^https?:\/\//i.test(s) && /^[\w.-]+\/[\w.-]+$/.test(s)) s = 'https://chub.ai/characters/' + s;
+  var u;
+  try{ u = new URL(s); }catch(e){ throw new Error('Некорректная ссылка: ' + raw); }
+  var host = u.hostname.toLowerCase().replace(/^www\./, '');
+  var segs = u.pathname.split('/').filter(Boolean).map(function(x){ try{ return decodeURIComponent(x); }catch(e){ return x; } });
+  var m;
+  if(/(^|\.)chub\.ai$/.test(host) || /(^|\.)characterhub\.org$/.test(host)){
+    if(/^(avatars|api|gateway|ro)\./.test(host)) return generic(u, say);
+    var kind = 'characters', i = segs.indexOf('characters');
+    if(i >= 0) segs = segs.slice(i + 1);
+    else if((i = segs.indexOf('lorebooks')) >= 0){ kind = 'lorebooks'; segs = segs.slice(i + 1); }
+    if(segs.length < 2) throw new Error('В ссылке Chub не найден автор/название (ожидается …/characters/автор/имя).');
+    var path = segs[0] + '/' + segs[1];
+    return kind === 'lorebooks' ? chubLore(path, say) : chubChar(path, say);
+  }
+  if(host === 'realm.risuai.net' && (m = u.pathname.match(/\/character\/([a-f0-9-]+)/i))){
+    say('RisuAI Realm: загрузка…');
+    var r = await fetchBytes('https://realm.risuai.net/api/v1/download/png-v3/' + m[1] + '?non_commercial=true', say, isPngBytes);
+    return {bytes: r.bytes, name: m[1] + '.png', type: 'image/png', note: 'RisuAI Realm: загружена PNG-карточка (v3).'};
+  }
+  if(/pygmalion\.chat$/.test(host) && (m = s.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/))){
+    say('Pygmalion.chat: загрузка…');
+    var rp = await fetchBytes('https://server.pygmalion.chat/api/export/character/' + m[0] + '/v2', say, isJsonBytes);
+    var jp = JSON.parse(utf8or1(rp.bytes).s);
+    var ch = jp && jp.character ? jp.character : jp;
+    return {bytes: enc8(JSON.stringify(ch, null, 2)), name: m[0] + '.json', type: 'application/json', note: 'Pygmalion.chat: загружен экспорт карточки (V2, JSON).'};
+  }
+  return generic(u, say);
+}
+var urlBusy = false;
+async function loadFromURL(raw){
+  raw = (raw || '').trim();
+  if(!raw || urlBusy || busy) return;
+  if(isDirty() && !confirm('Есть несохранённые изменения метаданных. Загрузить другой файл и потерять их?')) return;
+  urlBusy = true;
+  var layout = document.getElementById('layout'), dw = document.getElementById('dropWrap'), ld = document.getElementById('loading');
+  var prevL = layout.hidden, prevD = dw.hidden;
+  dw.hidden = true; layout.hidden = true; ld.hidden = false;
+  function say(m){ document.getElementById('loadingMsg').textContent = m; }
+  try{
+    say('Определение источника…');
+    var r = await resolveSource(raw, say);
+    var file = new File([r.bytes], r.name, {type: r.type || MIME[sniff(r.bytes)] || 'application/octet-stream', lastModified: Date.now()});
+    urlBusy = false;
+    await handleFile(file, {url: raw, note: r.note, confirmed: true});
+  }catch(e){
+    ld.hidden = true; layout.hidden = prevL; dw.hidden = prevD;
+    window.__showErr('Загрузка по ссылке: ' + (e && e.message ? e.message : e));
+  }finally{ urlBusy = false; }
+}
+
+/* ---------- интерфейс загрузки по ссылке ---------- */
+(function(){
+  var dw = document.getElementById('dropWrap');
+  var inp = el('input', {class: 'url-in', type: 'url', placeholder: 'https://chub.ai/characters/автор/персонаж  или прямая ссылка на изображение / JSON'});
+  var go = btn('Загрузить по ссылке', function(){ loadFromURL(inp.value); }, 'primary');
+  inp.addEventListener('keydown', function(e){ if(e.key === 'Enter') loadFromURL(inp.value); });
+  var ex = ['https://chub.ai/characters/slaykyh/character-card-builder-8927c8a0', 'https://chub.ai/characters/cutenotlewd/cricket-674c71b2'];
+  var box = el('div', {class: 'url-box'},
+    el('h3', {text: '🔗 Или загрузите по ссылке'}),
+    el('div', {class: 'mut', style: 'font-size:13px', text: 'Поддерживаются: Chub.ai / CharacterHub (персонажи и лорбуки), RisuAI Realm, Pygmalion.chat и любые прямые ссылки на PNG / JPEG / WebP / GIF / JSON / CHARX (в т.ч. GitHub). Файл загружается напрямую в браузер, а при блокировке CORS — через публичные CORS-прокси.'}),
+    el('div', {class: 'url-row'}, inp, go),
+    el('div', {style: 'margin-top:10px'}, el('span', {class: 'mut', style: 'font-size:12px', text: 'Примеры: '}),
+      ex.map(function(u){
+        var c = el('span', {class: 'chip ex-link', text: u.replace('https://chub.ai/characters/', 'chub.ai/…/'), title: u});
+        c.addEventListener('click', function(){ inp.value = u; loadFromURL(u); });
+        return c;
+      }))
+  );
+  dw.appendChild(box);
+
+  var top = document.querySelector('.top'), sw = document.getElementById('searchWrap');
+  var ti = el('input', {class: 'url-top', type: 'url', placeholder: '🔗 Ссылка (Chub.ai и др.)'});
+  ti.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ loadFromURL(ti.value); } });
+  var tb = btn('Загрузить', function(){ loadFromURL(ti.value); }, 'sm');
+  top.insertBefore(el('div', {class: 'search-wrap'}, ti, tb), sw);
+})();
+
+/* вставка ссылки (Ctrl+V) и перетаскивание ссылки из другой вкладки */
+document.addEventListener('paste', function(e){
+  var tag = document.activeElement && document.activeElement.tagName;
+  if(tag === 'INPUT' || tag === 'TEXTAREA') return;
+  var cd = e.clipboardData;
+  if(!cd || (cd.files && cd.files.length)) return;
+  var txt = (cd.getData && cd.getData('text/plain') || '').trim();
+  if(/^https?:\/\/\S+$/i.test(txt)){ e.preventDefault(); loadFromURL(txt); }
+});
+window.addEventListener('drop', function(e){
+  var dt = e.dataTransfer;
+  if(!dt || (dt.files && dt.files.length)) return;
+  var t = (dt.getData('text/uri-list') || dt.getData('text/plain') || '').split('\n')[0].trim();
+  if(/^https?:\/\/\S+$/i.test(t)) loadFromURL(t);
+}, false);
+
+/* ?url=… в адресной строке */
+try{
+  var qp = new URLSearchParams(location.search).get('url');
+  if(qp) setTimeout(function(){ loadFromURL(qp); }, 50);
+}catch(e){}
+
+window.MetaExtra = {loadFromURL: loadFromURL, isDirty: isDirty};
+})();
+</script>
+</body>
+</html>
